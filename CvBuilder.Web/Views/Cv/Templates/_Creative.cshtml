@@ -1,0 +1,142 @@
+@model CvBuilder.Application.DTOs.CvDto
+@{
+    var data = CvParsedContent.FromDto(Model);
+    var accent = string.IsNullOrWhiteSpace(Model.AccentColor) ? "#6f42c1" : Model.AccentColor;
+    var font = string.IsNullOrWhiteSpace(Model.FontFamily) ? "Inter, Arial, sans-serif" : Model.FontFamily;
+    var displayName = string.IsNullOrWhiteSpace(data.PersonalInfo.FullName) ? Model.Title : data.PersonalInfo.FullName;
+    var profileLinks = new[] {
+        (Label: "LinkedIn", Url: CvParsedContent.ToSafeWebUrl(data.PersonalInfo.LinkedIn), Icon: "bi-linkedin"),
+        (Label: "Facebook", Url: CvParsedContent.ToSafeWebUrl(data.PersonalInfo.Facebook), Icon: "bi-facebook"),
+        (Label: "YouTube", Url: CvParsedContent.ToSafeWebUrl(data.PersonalInfo.YouTube), Icon: "bi-youtube"),
+        (Label: "GitHub", Url: CvParsedContent.ToSafeWebUrl(data.PersonalInfo.GitHub), Icon: "bi-github"),
+        (Label: "Portfolio", Url: CvParsedContent.ToSafeWebUrl(data.PersonalInfo.Website), Icon: "bi-globe2")
+    }.Where(x => !string.IsNullOrWhiteSpace(x.Url)).ToList();
+}
+
+<div class="cv-document cv-document-creative bg-white shadow-sm border rounded overflow-hidden" style="font-family: @font; --cv-accent: @accent; min-height: 850px;">
+    <div class="row g-0" style="min-height: 850px;">
+        <!-- Creative Colored Sidebar -->
+        <div class="col-md-4 text-white p-4" style="background-color: @accent;">
+            <h2 class="h4 fw-bold mb-3">@displayName</h2>
+
+            <div class="small mb-4">
+                <div class="text-uppercase fw-bold opacity-75 mb-2">Contact</div>
+                @if (!string.IsNullOrWhiteSpace(data.PersonalInfo.Email))
+                {
+                    <div class="mb-1"><i class="bi bi-envelope me-2"></i>@data.PersonalInfo.Email</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(data.PersonalInfo.Phone))
+                {
+                    <div class="mb-1"><i class="bi bi-telephone me-2"></i>@data.PersonalInfo.Phone</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(data.PersonalInfo.Address))
+                {
+                    <div><i class="bi bi-geo-alt me-2"></i>@data.PersonalInfo.Address</div>
+                }
+            </div>
+            @if (profileLinks.Any())
+            {
+                <div class="cv-creative-socials mb-4">
+                    <div class="text-uppercase fw-bold opacity-75 mb-2">Profiles</div>
+                    @foreach (var link in profileLinks) { <a href="@link.Url" target="_blank" rel="noopener noreferrer"><i class="bi @link.Icon"></i>@link.Label</a> }
+                </div>
+            }
+
+            @if (data.IsVisible(Model, SectionType.Skills) && data.Skills.Any())
+            {
+                <div class="mb-4">
+                    <div class="text-uppercase small fw-bold opacity-75 mb-2">Skills</div>
+                    <div class="d-flex flex-wrap gap-1">
+                        @foreach (var skill in data.Skills)
+                        {
+                            <span class="badge bg-white text-dark">@skill.Name</span>
+                        }
+                    </div>
+                </div>
+            }
+
+            @if (data.IsVisible(Model, SectionType.Languages) && data.Languages.Any())
+            {
+                <div class="mb-4">
+                    <div class="text-uppercase small fw-bold opacity-75 mb-2">Languages</div>
+                    @foreach (var lang in data.Languages)
+                    {
+                        <div class="small mb-1">@lang.Name — <span class="opacity-75">@lang.Proficiency</span></div>
+                    }
+                </div>
+            }
+
+            @if (data.IsVisible(Model, SectionType.Certifications) && data.Certifications.Any())
+            {
+                <div>
+                    <div class="text-uppercase small fw-bold opacity-75 mb-2">Certifications</div>
+                    @foreach (var cert in data.Certifications)
+                    {
+                        var certDetails = string.Join(" · ", new[] { cert.Issuer, cert.Year }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                        <div class="small mb-2">
+                            <div class="fw-semibold">@cert.Name</div>
+                            @if (!string.IsNullOrWhiteSpace(certDetails)) { <div class="opacity-75">@certDetails</div> }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="col-md-8 p-4">
+            @if (data.IsVisible(Model, SectionType.PersonalInfo) && !string.IsNullOrWhiteSpace(data.PersonalInfo.Summary))
+            {
+                <div class="mb-4">
+                    <h6 class="text-uppercase fw-bold" style="color: @accent;">Profile</h6>
+                    <p class="small text-secondary mb-0" style="white-space: pre-line;">@data.PersonalInfo.Summary</p>
+                </div>
+            }
+
+            @if (data.IsVisible(Model, SectionType.Experience) && data.Experiences.Any())
+            {
+                <div class="mb-4">
+                    <h6 class="text-uppercase fw-bold mb-3" style="color: @accent;">Work Experience</h6>
+                    @foreach (var exp in data.Experiences)
+                    {
+                        <div class="ps-3 mb-3" style="border-left: 3px solid @accent;">
+                            <div class="fw-bold">@exp.JobTitle</div>
+                            <div class="small text-muted mb-1">@exp.Company | @exp.StartDate – @exp.EndDate</div>
+                            <p class="small mb-0" style="white-space: pre-line;">@exp.Description</p>
+                        </div>
+                    }
+                </div>
+            }
+
+            @if (data.IsVisible(Model, SectionType.Education) && data.Educations.Any())
+            {
+                <div class="mb-4">
+                    <h6 class="text-uppercase fw-bold mb-2" style="color: @accent;">Education</h6>
+                    @foreach (var edu in data.Educations)
+                    {
+                        <div class="mb-2 small">
+                            <strong>@edu.Degree</strong> — @edu.Institution (@edu.Year)
+                        </div>
+                    }
+                </div>
+            }
+
+            @if (data.IsVisible(Model, SectionType.Projects) && data.Projects.Any())
+            {
+                <div>
+                    <h6 class="text-uppercase fw-bold mb-2" style="color: @accent;">Featured Projects</h6>
+                    @foreach (var proj in data.Projects)
+                    {
+                        <div class="mb-2 small">
+                            <strong>@proj.Name</strong>
+                            @if (!string.IsNullOrWhiteSpace(proj.Link))
+                            {
+                                <span class="text-muted">(@proj.Link)</span>
+                            }
+                            <div>@proj.Description</div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

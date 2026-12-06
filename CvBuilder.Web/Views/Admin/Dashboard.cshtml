@@ -1,0 +1,41 @@
+@model CvBuilder.Web.Models.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<div class="mb-4">
+    <h2 class="fw-bold"><i class="bi bi-shield-lock text-danger me-2"></i>Admin Dashboard</h2>
+    <p class="text-muted">Overview of registered users and templates.</p>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm p-3">
+            <div class="small text-muted">Total Users</div>
+            <div class="display-6 fw-bold text-primary">@Model.TotalUsers</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm p-3">
+            <div class="small text-muted">Premium Users</div>
+            <div class="display-6 fw-bold text-warning">@Model.PremiumUsers</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm p-3">
+            <div class="small text-muted">Free Users</div>
+            <div class="display-6 fw-bold text-secondary">@Model.FreeUsers</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm p-3">
+            <div class="small text-muted">Templates</div>
+            <div class="display-6 fw-bold text-success">@Model.TotalTemplates</div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex gap-3">
+    <a asp-action="Users" class="btn btn-outline-dark"><i class="bi bi-people me-2"></i>Manage Users</a>
+    <a asp-action="Templates" class="btn btn-outline-dark"><i class="bi bi-layout-wtf me-2"></i>View Templates</a>
+</div>

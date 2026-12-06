@@ -1,0 +1,56 @@
+@model CvBuilder.Application.DTOs.CvDto
+@{
+    bool embedded = ViewBag.Embedded == true;
+    if (embedded)
+    {
+        Layout = null;
+    }
+    ViewData["Title"] = $"Preview - {Model.Title}";
+
+    string partialName = Model.TemplateName switch
+    {
+        "Classic" => "~/Views/Cv/Templates/_Classic.cshtml",
+        "Minimal" => "~/Views/Cv/Templates/_Minimal.cshtml",
+        "Creative" => "~/Views/Cv/Templates/_Creative.cshtml",
+        "ATS-Friendly" => "~/Views/Cv/Templates/_AtsFriendly.cshtml",
+        _ => "~/Views/Cv/Templates/_Modern.cshtml"
+    };
+}
+
+@if (embedded)
+{
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+        <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+        <link rel="stylesheet" href="~/css/site.css" />
+    </head>
+    <body class="bg-white p-2">
+        <partial name="@partialName" model="Model" />
+    </body>
+    </html>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h3 class="fw-bold mb-0"><i class="bi bi-eye text-primary me-2"></i>@Model.Title</h3>
+            <small class="text-muted">Template: @Model.TemplateName</small>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+                <i class="bi bi-pencil me-1"></i>Edit CV
+            </a>
+            <a asp-action="Download" asp-route-id="@Model.Id" class="btn btn-danger">
+                <i class="bi bi-file-earmark-pdf me-1"></i>Download PDF
+            </a>
+            <a asp-action="Index" class="btn btn-outline-secondary">Back</a>
+        </div>
+    </div>
+
+    <div class="mx-auto" style="max-width: 850px;">
+        <partial name="@partialName" model="Model" />
+    </div>
+}

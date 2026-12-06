@@ -1,0 +1,26 @@
+@model CvBuilder.Application.DTOs.CvDto
+@{
+    ViewData["Title"] = Model.Title;
+    string partialName = Model.TemplateName switch
+    {
+        "Classic" => "~/Views/Cv/Templates/_Classic.cshtml",
+        "Minimal" => "~/Views/Cv/Templates/_Minimal.cshtml",
+        "Creative" => "~/Views/Cv/Templates/_Creative.cshtml",
+        "ATS-Friendly" => "~/Views/Cv/Templates/_AtsFriendly.cshtml",
+        _ => "~/Views/Cv/Templates/_Modern.cshtml"
+    };
+}
+
+<div class="container py-4">
+    <div class="mx-auto" style="max-width: 850px;">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="badge bg-success-subtle text-success px-3 py-2">
+                <i class="bi bi-globe me-1"></i>Public Shared CV
+            </span>
+            <button onclick="window.print()" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-printer me-1"></i>Print
+            </button>
+        </div>
+        <partial name="@partialName" model="Model" />
+    </div>
+</div>

@@ -1,0 +1,148 @@
+@model CvBuilder.Application.DTOs.CreateCvDto
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Start your CV";
+    var templates = ViewBag.Templates as List<TemplateDto> ?? new List<TemplateDto>();
+    bool isPremium = ViewBag.IsPremium == true;
+    var demoSections = new List<CvSectionDto>
+    {
+        new() { SectionType = SectionType.PersonalInfo, IsVisible = true, Content = JsonSerializer.Serialize(new { FullName = "Alex Morgan", Email = "alex.morgan@email.com", Phone = "+1 (555) 014-2840", Address = "Austin, TX", Summary = "Product designer with 6+ years of experience turning complex problems into clear, accessible digital products. Skilled in research, prototyping, and partnering with engineering teams to ship thoughtful work." }) },
+        new() { SectionType = SectionType.Experience, IsVisible = true, Content = JsonSerializer.Serialize(new[] { new { JobTitle = "Senior Product Designer", Company = "Northstar Labs", StartDate = "2022", EndDate = "Present", Description = "Led end-to-end design for a 0-to-1 analytics product used by 18,000+ customers.\nImproved onboarding completion by 32% through research-led iteration." }, new { JobTitle = "Product Designer", Company = "Brightline Studio", StartDate = "2019", EndDate = "2022", Description = "Partnered with product and engineering to ship accessible web experiences across three product lines." } }) },
+        new() { SectionType = SectionType.Education, IsVisible = true, Content = JsonSerializer.Serialize(new[] { new { Degree = "B.S. Human-Computer Interaction", Institution = "University of Texas at Austin", Year = "2019", Description = "" } }) },
+        new() { SectionType = SectionType.Skills, IsVisible = true, Content = JsonSerializer.Serialize(new[] { new { Name = "Product strategy", Level = "" }, new { Name = "Figma", Level = "" }, new { Name = "User research", Level = "" }, new { Name = "Design systems", Level = "" }, new { Name = "Prototyping", Level = "" } }) },
+        new() { SectionType = SectionType.Projects, IsVisible = true, Content = JsonSerializer.Serialize(new[] { new { Name = "Atlas design system", Description = "Created a scalable component library adopted by four product teams.", Link = "" } }) },
+        new() { SectionType = SectionType.Certifications, IsVisible = true, Content = JsonSerializer.Serialize(new[] { new { Name = "Certified UX Professional", Issuer = "Nielsen Norman Group", Year = "2023" } }) },
+        new() { SectionType = SectionType.Languages, IsVisible = true, Content = JsonSerializer.Serialize(new[] { new { Name = "English", Proficiency = "Native" }, new { Name = "Spanish", Proficiency = "Professional" } }) }
+    };
+}
+
+<main class="cv-start-page cv-create-page">
+    <header class="cv-start-heading">
+        <div class="cv-editor-kicker"><span class="cv-editor-kicker-dot"></span> BUILD A CV THAT FEELS LIKE YOU</div>
+        <h1>Start with a strong<br /><span>first impression.</span></h1>
+        <p>Choose a real layout, name this CV, and preview exactly how your document will look.</p>
+    </header>
+
+    <form asp-action="Create" method="post" id="cvCreateForm">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+        <div class="cv-create-workspace">
+            <section class="cv-create-controls">
+                <div class="cv-create-block">
+                    <span class="cv-form-step">01 <span>YOUR DOCUMENT</span></span>
+                    <label asp-for="Title" class="form-label">What role are you applying for?</label>
+                    <input asp-for="Title" class="form-control form-control-lg" placeholder="e.g. Product Designer" autocomplete="off" />
+                    <span asp-validation-for="Title" class="text-danger small"></span>
+                    <div class="form-hint">Use the role or company name to find this CV later.</div>
+                </div>
+
+                <div class="cv-create-block">
+                    <div class="cv-template-heading">
+                        <div><span class="cv-form-step">02 <span>CHOOSE A DESIGN</span></span><h2>Real CV templates</h2></div>
+                        <span class="cv-template-count">@templates.Count layouts</span>
+                    </div>
+                    <p class="cv-template-help">These previews use the same layouts as your finished CV. Select any card to inspect it.</p>
+                    <div class="cv-template-grid cv-real-template-grid">
+                        @foreach (var tpl in templates)
+                        {
+                            bool locked = tpl.IsPremium && !isPremium;
+                            var partialName = tpl.Name switch { "Classic" => "~/Views/Cv/Templates/_Classic.cshtml", "Minimal" => "~/Views/Cv/Templates/_Minimal.cshtml", "Creative" => "~/Views/Cv/Templates/_Creative.cshtml", "ATS-Friendly" => "~/Views/Cv/Templates/_AtsFriendly.cshtml", _ => "~/Views/Cv/Templates/_Modern.cshtml" };
+                            var sample = new CvDto { Title = "Senior Product Designer", TemplateId = tpl.Id, TemplateName = tpl.Name, AccentColor = Model.AccentColor ?? "#2563eb", FontFamily = Model.FontFamily ?? "Inter, Arial, sans-serif", Sections = demoSections };
+                            <label class="cv-template-choice cv-real-template-choice @(locked ? "is-locked" : "") @(Model.TemplateId == tpl.Id ? "is-selected" : "")" data-template-choice data-template-name="@tpl.Name" data-preview-title="@tpl.Name">
+                                <input type="radio" name="TemplateId" value="@tpl.Id" @(Model.TemplateId == tpl.Id ? "checked" : "") @(locked ? "disabled" : "") required />
+                                <span class="cv-real-preview-window" aria-label="@tpl.Name template preview"><span class="cv-real-preview-scale"><partial name="@partialName" model="sample" /></span></span>
+                                <span class="cv-template-meta">
+                                    <span><strong>@tpl.Name</strong><small>@(tpl.IsPremium ? "Premium design" : "Included with your plan")</small></span>
+                                    @if (tpl.IsPremium) { <span class="cv-template-badge @(locked ? "locked" : "premium")"><i class="bi @(locked ? "bi-lock-fill" : "bi-gem")"></i> Pro</span> }
+                                    else { <span class="cv-template-check"><i class="bi bi-check-lg"></i></span> }
+                                </span>
+                                <span class="cv-template-description">@tpl.Description</span>
+                                @if (!locked) { <span class="cv-inspect-link"><i class="bi bi-arrows-fullscreen"></i> Inspect this design</span> }
+                            </label>
+                        }
+                    </div>
+                </div>
+
+                <div class="cv-create-block cv-visual-options">
+                    <div><label asp-for="AccentColor" class="form-label">Accent color</label><p>Personalize headings and details.</p></div>
+                    <input asp-for="AccentColor" type="color" class="form-control form-control-color" value="@Model.AccentColor" aria-label="Choose CV accent color" />
+                    <label asp-for="FontFamily" class="form-label cv-font-label">Font style</label>
+                    <select asp-for="FontFamily" class="form-select"><option value="Inter, Arial, sans-serif">Modern sans-serif</option><option value="Georgia, 'Times New Roman', serif">Classic serif</option><option value="'Segoe UI', Tahoma, sans-serif">Clean and familiar</option></select>
+                </div>
+                <footer class="cv-start-actions"><a asp-action="Index" class="btn btn-light">Cancel</a><button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-magic me-2"></i>Continue to your details <i class="bi bi-arrow-right ms-2"></i></button></footer>
+            </section>
+
+            <aside class="cv-live-template-panel">
+                <div class="cv-live-panel-head"><div><span class="cv-form-step">LIVE PREVIEW</span><h2 id="liveTemplateName">Choose a design</h2></div><button type="button" class="btn btn-sm btn-outline-primary" id="openTemplatePreview"><i class="bi bi-arrows-fullscreen me-1"></i>Full preview</button></div>
+                <p>Sample content shows the actual page layout. Your CV will use this design with the details you add next.</p>
+                <div class="cv-live-preview-window" id="selectedTemplatePreview" aria-live="polite"></div>
+                <div class="cv-live-preview-note"><i class="bi bi-info-circle"></i> Preview includes sample information for layout comparison.</div>
+            </aside>
+        </div>
+    </form>
+</main>
+
+<div class="modal fade" id="templatePreviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><div><span class="cv-form-step">TEMPLATE PREVIEW</span><h2 class="modal-title fs-5" id="modalTemplateName">CV layout</h2></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body bg-light"><div class="cv-modal-template-preview" id="modalTemplatePreview"></div></div></div></div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const choices = [...document.querySelectorAll("[data-template-choice]")];
+            const live = document.getElementById("selectedTemplatePreview");
+            const liveName = document.getElementById("liveTemplateName");
+            const modalPreview = document.getElementById("modalTemplatePreview");
+            const modalName = document.getElementById("modalTemplateName");
+            let selected = null;
+            const syncAccent = () => {
+                const color = document.getElementById("AccentColor")?.value || "#2563eb";
+                document.querySelectorAll(".cv-real-preview-window > .cv-real-preview-scale > div").forEach(page => {
+                    page.style.setProperty("--cv-accent", color);
+                    page.querySelectorAll("[style]").forEach(el => {
+                        if (el.style.color) el.style.color = color;
+                        if (el.style.backgroundColor) el.style.backgroundColor = color;
+                        if (el.style.borderColor) el.style.borderColor = color;
+                    });
+                });
+                refreshPreview();
+            };
+            const refreshPreview = () => {
+                if (!selected) return;
+                const page = selected.querySelector(".cv-real-preview-scale")?.firstElementChild;
+                if (!page) return;
+                live.replaceChildren(page.cloneNode(true));
+                liveName.textContent = selected.dataset.templateName;
+                modalPreview.replaceChildren(page.cloneNode(true));
+                modalName.textContent = selected.dataset.templateName;
+            };
+            choices.forEach(card => {
+                const radio = card.querySelector("input[type=radio]");
+                card.addEventListener("click", event => {
+                    if (event.target.closest("input")) return;
+                    if (radio.disabled) return;
+                    radio.checked = true;
+                    radio.dispatchEvent(new Event("change", { bubbles: true }));
+                });
+                radio.addEventListener("change", () => {
+                    if (!radio.checked) return;
+                    choices.forEach(item => item.classList.remove("is-selected"));
+                    card.classList.add("is-selected");
+                    selected = card;
+                    refreshPreview();
+                });
+            });
+            selected = choices.find(card => card.querySelector("input")?.checked && !card.querySelector("input").disabled) || choices.find(card => !card.querySelector("input").disabled);
+            if (selected) { selected.classList.add("is-selected"); selected.querySelector("input").checked = true; }
+            document.getElementById("AccentColor")?.addEventListener("input", syncAccent);
+            document.getElementById("FontFamily")?.addEventListener("change", () => {
+                const font = document.getElementById("FontFamily").value;
+                document.querySelectorAll(".cv-real-preview-window .cv-real-preview-scale > div").forEach(page => page.style.fontFamily = font);
+                refreshPreview();
+            });
+            refreshPreview();
+            document.getElementById("openTemplatePreview")?.addEventListener("click", () => bootstrap.Modal.getOrCreateInstance(document.getElementById("templatePreviewModal")).show());
+        })();
+    </script>
+}

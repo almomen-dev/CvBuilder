@@ -1,0 +1,101 @@
+@model CvBuilder.Web.Models.AtsCheckViewModel
+@{
+    ViewData["Title"] = "ATS Keyword Checker";
+}
+
+<div class="mb-4">
+    <h2 class="fw-bold mb-1"><i class="bi bi-speedometer2 text-primary me-2"></i>ATS Keyword Checker</h2>
+    <p class="text-muted mb-0">Compare your CV against a target job description (100% offline local keyword matching).</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="Check" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="SelectedCvId" class="form-label fw-semibold">Select Your CV</label>
+                        <select asp-for="SelectedCvId" class="form-select">
+                            @foreach (var cv in Model.AvailableCvs)
+                            {
+                                <option value="@cv.Id">@cv.Title (@cv.TemplateName)</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="JobDescription" class="form-label fw-semibold">Paste Job Description</label>
+                        <textarea asp-for="JobDescription" class="form-control" rows="10"
+                                  placeholder="Paste the job requirements here (e.g., C#, ASP.NET Core, Entity Framework Core, SQL Server, REST API)..."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-search me-2"></i>Analyze CV Match
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        @if (Model.Result != null)
+        {
+            string barColor = Model.Result.Score >= 70 ? "bg-success" : (Model.Result.Score >= 40 ? "bg-warning" : "bg-danger");
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h4 class="fw-bold mb-3">ATS Match Score: @Model.Result.Score%</h4>
+                    <div class="progress mb-4" style="height: 24px;">
+                        <div class="progress-bar @barColor fw-bold" style="width: @Model.Result.Score%;">
+                            @Model.Result.Score%
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold text-danger"><i class="bi bi-exclamation-circle me-1"></i>Missing Keywords</h6>
+                    @if (Model.Result.MissingKeywords.Any())
+                    {
+                        <div class="d-flex flex-wrap gap-2 mb-4">
+                            @foreach (var kw in Model.Result.MissingKeywords)
+                            {
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">@kw</span>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-success small mb-4">Great job! No major missing keywords detected.</p>
+                    }
+
+                    <h6 class="fw-bold text-warning-emphasis"><i class="bi bi-lightbulb me-1"></i>CV Warnings &amp; Tips</h6>
+                    @if (Model.Result.Warnings.Any())
+                    {
+                        <ul class="list-group list-group-flush">
+                            @foreach (var warning in Model.Result.Warnings)
+                            {
+                                <li class="list-group-item px-0 small">
+                                    <i class="bi bi-dot text-warning fs-5"></i>@warning
+                                </li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <p class="text-success small mb-0">Your CV structure looks solid!</p>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="card border-0 shadow-sm h-100 d-flex align-items-center justify-content-center p-5 text-center text-muted">
+                <div>
+                    <i class="bi bi-clipboard2-check display-3 mb-3 d-block"></i>
+                    <h5>Ready to Analyze</h5>
+                    <p class="small mb-0">Select a CV and paste a job description on the left to see your match score.</p>
+                </div>
+            </div>
+        }
+    </div>
+</div>

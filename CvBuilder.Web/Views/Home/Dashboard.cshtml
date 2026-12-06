@@ -1,0 +1,199 @@
+@model DashboardViewModel
+@using CvBuilder.Domain.Enums
+@{
+    ViewData["Title"] = "Overview";
+    var firstName = Model.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "there";
+    var greeting = DateTime.Now.Hour < 12 ? "Good morning" : DateTime.Now.Hour < 18 ? "Good afternoon" : "Good evening";
+    var latestCv = Model.Cvs.FirstOrDefault();
+}
+
+<div class="dashboard-page">
+    <section class="dashboard-welcome">
+        <div class="welcome-copy">
+            <span class="eyebrow"><span class="eyebrow-dot"></span>YOUR CAREER WORKSPACE</span>
+            <h1>@greeting, @firstName<span class="welcome-period">.</span></h1>
+            <p>Good things happen when your next move is ready. Pick up where you left off.</p>
+            <div class="welcome-actions">
+                <a asp-controller="Cv" asp-action="Create" class="btn btn-primary btn-lg">
+                    <i class="bi bi-plus-lg me-2"></i>Create a CV
+                </a>
+                <a asp-controller="JobApplication" asp-action="Index" class="btn btn-light btn-lg welcome-secondary">
+                    <i class="bi bi-arrow-up-right me-2"></i>View job tracker
+                </a>
+            </div>
+        </div>
+        <div class="welcome-art" aria-hidden="true">
+            <div class="welcome-art-orbit orbit-one"></div>
+            <div class="welcome-art-orbit orbit-two"></div>
+            <div class="welcome-resume">
+                <div class="resume-topline"></div>
+                <div class="resume-avatar"></div>
+                <div class="resume-line resume-line-strong"></div>
+                <div class="resume-line resume-line-short"></div>
+                <div class="resume-rule"></div>
+                <div class="resume-line"></div>
+                <div class="resume-line resume-line-mid"></div>
+                <div class="resume-line"></div>
+                <div class="resume-line resume-line-short"></div>
+                <div class="resume-skill-row"><i></i><i></i><i></i></div>
+            </div>
+            <div class="welcome-float-card"><span class="float-check"><i class="bi bi-check2"></i></span><span><strong>Looking sharp</strong><small>Your next chapter starts here</small></span></div>
+        </div>
+        @if (Model.IsPremium)
+        {
+            <div class="welcome-plan"><i class="bi bi-stars me-1"></i>PRO MEMBER</div>
+        }
+    </section>
+
+    @if (Model.AdminOverview is not null)
+    {
+        <section class="admin-overview-section" aria-label="Administration overview">
+            <div class="admin-overview-heading">
+                <div>
+                    <span class="panel-kicker">ADMINISTRATION</span>
+                    <h2>Platform overview</h2>
+                </div>
+                <div class="admin-overview-actions">
+                    <a asp-controller="Admin" asp-action="Users" class="btn btn-outline-primary"><i class="bi bi-people me-2"></i>Manage users</a>
+                    <a asp-controller="Admin" asp-action="Templates" class="btn btn-outline-primary"><i class="bi bi-grid me-2"></i>Manage templates</a>
+                </div>
+            </div>
+            <div class="admin-overview-grid">
+                <article class="stat-card"><div class="stat-icon stat-icon-green"><i class="bi bi-people"></i></div><div class="stat-label">Total users</div><div class="stat-bottom"><strong>@Model.AdminOverview.TotalUsers</strong><span>accounts</span></div></article>
+                <article class="stat-card"><div class="stat-icon stat-icon-violet"><i class="bi bi-gem"></i></div><div class="stat-label">Premium users</div><div class="stat-bottom"><strong>@Model.AdminOverview.PremiumUsers</strong><span>subscribers</span></div></article>
+                <article class="stat-card"><div class="stat-icon stat-icon-blue"><i class="bi bi-person"></i></div><div class="stat-label">Free users</div><div class="stat-bottom"><strong>@Model.AdminOverview.FreeUsers</strong><span>accounts</span></div></article>
+                <article class="stat-card"><div class="stat-icon stat-icon-amber"><i class="bi bi-grid-3x3-gap"></i></div><div class="stat-label">Templates</div><div class="stat-bottom"><strong>@Model.AdminOverview.TotalTemplates</strong><span>available</span></div></article>
+            </div>
+        </section>
+    }
+
+    <section class="dashboard-stat-grid" aria-label="Career overview">
+        <article class="stat-card">
+            <div class="stat-icon stat-icon-green"><i class="bi bi-file-earmark-person"></i></div>
+            <div class="stat-label">My CVs</div>
+            <div class="stat-bottom"><strong>@Model.Cvs.Count</strong><span>@(Model.Cvs.Count == 1 ? "resume ready" : "resumes ready")</span></div>
+            <a asp-controller="Cv" asp-action="Index" class="stat-link" aria-label="View your CVs"><i class="bi bi-arrow-up-right"></i></a>
+        </article>
+        <article class="stat-card">
+            <div class="stat-icon stat-icon-blue"><i class="bi bi-send"></i></div>
+            <div class="stat-label">Applications</div>
+            <div class="stat-bottom"><strong>@Model.ApplicationCount</strong><span>roles tracked</span></div>
+            <a asp-controller="JobApplication" asp-action="Index" class="stat-link" aria-label="View your applications"><i class="bi bi-arrow-up-right"></i></a>
+        </article>
+        <article class="stat-card">
+            <div class="stat-icon stat-icon-amber"><i class="bi bi-calendar2-check"></i></div>
+            <div class="stat-label">Interviews</div>
+            <div class="stat-bottom"><strong>@Model.InterviewCount</strong><span>conversations ahead</span></div>
+            <a asp-controller="JobApplication" asp-action="Index" class="stat-link" aria-label="View interview applications"><i class="bi bi-arrow-up-right"></i></a>
+        </article>
+        <article class="stat-card">
+            <div class="stat-icon stat-icon-violet"><i class="bi bi-trophy"></i></div>
+            <div class="stat-label">Offers</div>
+            <div class="stat-bottom"><strong>@Model.OfferCount</strong><span>new opportunities</span></div>
+            <a asp-controller="JobApplication" asp-action="Index" class="stat-link" aria-label="View offers"><i class="bi bi-arrow-up-right"></i></a>
+        </article>
+    </section>
+
+    <div class="dashboard-content-grid">
+        <section class="dashboard-panel resume-panel">
+            <div class="panel-heading">
+                <div>
+                    <span class="panel-kicker">MAKE A GREAT FIRST IMPRESSION</span>
+                    <h2>Your resumes</h2>
+                </div>
+                @if (Model.Cvs.Any())
+                {
+                    <a asp-controller="Cv" asp-action="Index" class="panel-link">View all <i class="bi bi-arrow-right"></i></a>
+                }
+            </div>
+
+            @if (!Model.Cvs.Any())
+            {
+                <div class="resume-empty-state">
+                    <div class="empty-resume-illustration"><i class="bi bi-file-earmark-plus"></i><span></span></div>
+                    <div>
+                        <h3>Your next opportunity deserves a great CV.</h3>
+                        <p>Start with a polished template, add your experience, and shape it into something that feels like you.</p>
+                        <a asp-controller="Cv" asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-2"></i>Build your first CV</a>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="resume-list">
+                    @foreach (var cv in Model.Cvs.Take(3))
+                    {
+                        <article class="resume-row">
+                            <div class="resume-row-preview" style="--resume-accent: @cv.AccentColor">
+                                <span></span><span></span><span></span><span></span><span></span>
+                            </div>
+                            <div class="resume-row-info">
+                                <h3>@cv.Title</h3>
+                                <p>@cv.TemplateName <span class="meta-separator">·</span> Updated @cv.UpdatedAt.ToString("MMM d")</p>
+                            </div>
+                            @if (cv.IsPublic)
+                            {
+                                <span class="resume-status"><i class="bi bi-globe2"></i> Public</span>
+                            }
+                            <a asp-controller="Cv" asp-action="Edit" asp-route-id="@cv.Id" class="resume-edit-link">Continue <i class="bi bi-arrow-up-right"></i></a>
+                        </article>
+                    }
+                </div>
+                <a asp-controller="Cv" asp-action="Create" class="add-resume-link"><i class="bi bi-plus-circle"></i> Add another version</a>
+            }
+        </section>
+
+        <aside class="dashboard-panel activity-panel">
+            <div class="panel-heading">
+                <div>
+                    <span class="panel-kicker">KEEP YOUR MOMENTUM</span>
+                    <h2>Job activity</h2>
+                </div>
+                <a asp-controller="JobApplication" asp-action="Index" class="panel-icon-link" aria-label="Open job tracker"><i class="bi bi-arrow-up-right"></i></a>
+            </div>
+            @if (!Model.RecentApplications.Any())
+            {
+                <div class="activity-empty">
+                    <div class="activity-empty-icon"><i class="bi bi-briefcase"></i></div>
+                    <h3>Your next role is out there.</h3>
+                    <p>Track the companies you contact and every step that follows.</p>
+                    @if (Model.Cvs.Any())
+                    {
+                        <a asp-controller="JobApplication" asp-action="Index" class="btn btn-outline-primary">Open job tracker <i class="bi bi-arrow-right ms-1"></i></a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Cv" asp-action="Create" class="btn btn-outline-primary">Create a CV first <i class="bi bi-arrow-right ms-1"></i></a>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="activity-list">
+                    @foreach (var item in Model.RecentApplications)
+                    {
+                        var statusClass = item.Status switch
+                        {
+                            ApplicationStatus.Interview => "activity-status-interview",
+                            ApplicationStatus.Offer => "activity-status-offer",
+                            ApplicationStatus.Rejected => "activity-status-rejected",
+                            _ => "activity-status-applied"
+                        };
+                        <article class="activity-row">
+                            <span class="activity-company-mark">@item.CompanyName.FirstOrDefault()</span>
+                            <div class="activity-row-info"><strong>@item.CompanyName</strong><span>@item.Role</span></div>
+                            <span class="activity-status @statusClass">@item.Status</span>
+                        </article>
+                    }
+                </div>
+                <a asp-controller="JobApplication" asp-action="Index" class="activity-footer-link">See all applications <i class="bi bi-arrow-right"></i></a>
+            }
+        </aside>
+    </div>
+
+    <section class="dashboard-next-step">
+        <div class="next-step-icon"><i class="bi bi-lightbulb"></i></div>
+        <div><strong>A little polish goes a long way.</strong><span>Run an ATS check against a job description and see how your CV lines up.</span></div>
+        <a asp-controller="Ats" asp-action="Check" class="btn btn-dark">Check my CV <i class="bi bi-arrow-up-right ms-2"></i></a>
+    </section>
+</div>

@@ -1,0 +1,90 @@
+@{
+    ViewData["Title"] = "A better CV for your next move";
+}
+
+<div class="marketing-site">
+    <section class="landing-hero">
+        <div class="landing-copy">
+            <div class="landing-eyebrow"><span class="eyebrow-mark"><i class="bi bi-stars"></i></span> A calmer way to move your career forward</div>
+            <h1>Your next chapter deserves a <span>strong first page.</span></h1>
+            <p class="landing-lede">Build a polished CV, tailor it to the role, and keep every application in one clear workspace.</p>
+            <div class="landing-actions">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-controller="Cv" asp-action="Create" class="btn btn-primary btn-lg landing-primary">Create your free CV <i class="bi bi-arrow-up-right ms-2"></i></a>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Register" class="btn btn-primary btn-lg landing-primary">Create your free CV <i class="bi bi-arrow-up-right ms-2"></i></a>
+                }
+                <a href="#features" class="landing-text-link">See how it works <i class="bi bi-arrow-down ms-1"></i></a>
+            </div>
+            <div class="landing-proofline">
+                <span><i class="bi bi-check-circle-fill"></i> Start with a ready-made template</span>
+                <span><i class="bi bi-check-circle-fill"></i> Keep your work on your device</span>
+            </div>
+        </div>
+
+        <div class="landing-visual" aria-label="Preview of the CV Builder workspace">
+            <div class="visual-glow"></div>
+            <div class="floating-note floating-note-top"><span class="note-icon note-icon-green"><i class="bi bi-file-earmark-check"></i></span><span><strong>CV ready to share</strong><small>Looking sharp, Alex</small></span></div>
+            <div class="product-window">
+                <div class="product-window-bar"><span class="window-dots"><i></i><i></i><i></i></span><span>your workspace</span><span class="window-avatar">A</span></div>
+                <div class="product-window-body">
+                    <div class="product-greeting"><small>MONDAY, OCTOBER 14</small><strong>Good morning, Alex<span>.</span></strong><p>Ready for your next opportunity?</p></div>
+                    <div class="preview-stat-row">
+                        <div><small>MY CVS</small><strong>03</strong><span>ready to go</span></div>
+                        <div><small>APPLICATIONS</small><strong>08</strong><span>roles tracked</span></div>
+                    </div>
+                    <div class="preview-section-title"><strong>Your resumes</strong><span>View all →</span></div>
+                    <div class="preview-resume-item"><div class="preview-resume-sheet"><i></i><i></i><i></i><i></i></div><span><strong>Product Designer</strong><small>Modern template · Edited today</small></span><i class="bi bi-arrow-up-right preview-arrow"></i></div>
+                    <div class="preview-resume-item"><div class="preview-resume-sheet resume-sheet-blue"><i></i><i></i><i></i><i></i></div><span><strong>UX Designer</strong><small>Minimal template · Edited Oct 10</small></span><i class="bi bi-arrow-up-right preview-arrow"></i></div>
+                </div>
+            </div>
+            <div class="floating-note floating-note-bottom"><span class="note-chart"><i class="bi bi-graph-up-arrow"></i></span><span><strong>One place for the whole search</strong><small>CVs · applications · progress</small></span></div>
+        </div>
+        <div class="hero-bottom-note"><span>BUILT FOR YOUR NEXT MOVE</span><span class="hero-note-line"></span><span>CVs, ATS checks &amp; job tracking — together.</span></div>
+    </section>
+
+    <section class="landing-feature-section" id="features">
+        <div class="section-heading-row">
+            <div><span class="section-eyebrow">YOUR CAREER TOOLKIT</span><h2>Everything you need.<br /><span>Nothing in your way.</span></h2></div>
+        </div>
+        <div class="feature-grid">
+            <article class="landing-feature-card feature-card-tall">
+                <div class="landing-feature-icon icon-sage"><i class="bi bi-file-earmark-person"></i></div>
+                <span class="feature-number">01 / BUILD</span>
+                <h3>A CV that feels like you.</h3>
+                <p>Choose a clean, recruiter-friendly template and make it yours with a live preview as you edit.</p>
+                <div class="feature-mini-cv"><div class="mini-cv-head"><span></span><i></i><i></i></div><div class="mini-cv-cols"><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i><i></i></div></div></div>
+            </article>
+            <article class="landing-feature-card">
+                <div class="landing-feature-icon icon-blue"><i class="bi bi-bullseye"></i></div>
+                <span class="feature-number">02 / REFINE</span>
+                <h3>Make every application count.</h3>
+                <p>Compare your CV with a job description. Spot missing keywords and strengthen your match.</p>
+                <div class="keyword-pills"><span>Research</span><span>Leadership</span><span>Strategy</span></div>
+            </article>
+            <article class="landing-feature-card">
+                <div class="landing-feature-icon icon-peach"><i class="bi bi-kanban"></i></div>
+                <span class="feature-number">03 / KEEP MOVING</span>
+                <h3>Your search, in one place.</h3>
+                <p>Track the roles you’ve applied for, the CV you sent, and the conversations ahead.</p>
+                <div class="application-mini-row"><span class="mini-company-dot">N</span><span><strong>Northstar Studio</strong><small>Product Designer</small></span><span class="mini-status">Interview</span></div>
+            </article>
+        </div>
+    </section>
+
+    <section class="landing-cta-band">
+        <div class="cta-sparkle"><i class="bi bi-stars"></i></div>
+        <div><span class="section-eyebrow">WHENEVER YOU’RE READY</span><h2>Your next move starts with one page.</h2><p>Make a CV you’re proud to send. Then keep the momentum going.</p></div>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a asp-controller="Cv" asp-action="Create" class="btn btn-light btn-lg">Get started for free <i class="bi bi-arrow-up-right ms-2"></i></a>
+        }
+        else
+        {
+            <a asp-controller="Account" asp-action="Register" class="btn btn-light btn-lg">Get started for free <i class="bi bi-arrow-up-right ms-2"></i></a>
+        }
+    </section>
+</div>

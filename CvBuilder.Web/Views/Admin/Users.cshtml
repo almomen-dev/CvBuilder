@@ -1,0 +1,71 @@
+@model List<CvBuilder.Web.Models.AdminUserItemViewModel>
+@{
+    ViewData["Title"] = "Admin - Users";
+    var adminCount = Model.Count(user => user.IsAdmin);
+    var activeAdminCount = Model.Count(user => user.IsAdmin && !user.IsSuspended);
+}
+
+<main class="admin-users-page">
+    <header class="admin-users-hero">
+        <div>
+            <span class="admin-users-eyebrow"><i class="bi bi-shield-check"></i> PLATFORM ADMINISTRATION</span>
+            <h1>Manage users</h1>
+            <p>Control roles and account access. Changes apply to sign-in and platform permissions.</p>
+        </div>
+        <a asp-controller="Home" asp-action="Dashboard" class="admin-users-back"><i class="bi bi-arrow-left"></i> Dashboard</a>
+    </header>
+
+    <section class="admin-users-summary">
+        <div><span class="admin-summary-icon users"><i class="bi bi-people"></i></span><span><strong>@Model.Count</strong><small>Total accounts</small></span></div>
+        <div><span class="admin-summary-icon admins"><i class="bi bi-shield-lock"></i></span><span><strong>@adminCount</strong><small>Administrators</small></span></div>
+        <div><span class="admin-summary-icon suspended"><i class="bi bi-person-slash"></i></span><span><strong>@Model.Count(user => user.IsSuspended)</strong><small>Suspended</small></span></div>
+    </section>
+
+    <div class="admin-users-section-heading"><div><span>ACCOUNT DIRECTORY</span><h2>Registered accounts</h2></div><span class="admin-directory-count">@Model.Count account@(Model.Count == 1 ? "" : "s")</span></div>
+
+    @if (!Model.Any())
+    {
+        <section class="admin-users-empty"><i class="bi bi-person-lines-fill"></i><h2>No accounts yet</h2><p>Newly registered users will appear here.</p></section>
+    }
+    else
+    {
+        <div class="admin-users-table-wrap">
+            <table class="admin-users-table">
+                <thead><tr><th scope="col">User</th><th scope="col">Role</th><th scope="col">Plan</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col" class="text-end">Actions</th></tr></thead>
+                <tbody>
+                    @foreach (var user in Model)
+                    {
+                        var initials = string.Concat(user.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(part => part[0])).ToUpperInvariant();
+                        var isLastAdmin = user.IsAdmin && adminCount <= 1;
+                        var isLastActiveAdmin = user.IsAdmin && !user.IsSuspended && activeAdminCount <= 1;
+                        <tr class="@(user.IsSuspended ? "is-suspended" : "")">
+                            <td><div class="admin-table-user"><span class="admin-user-avatar">@(string.IsNullOrWhiteSpace(initials) ? "U" : initials)</span><span><strong>@user.FullName @if (user.IsCurrentUser) { <span class="admin-you-badge">You</span> }</strong><small>@user.Email</small></span></div></td>
+                            <td><span class="admin-table-role @(user.IsAdmin ? "role-admin" : "")"><i class="bi @(user.IsAdmin ? "bi-shield-lock-fill" : "bi-person-fill")"></i>@(user.IsAdmin ? "Administrator" : "User")</span></td>
+                            <td><span class="admin-table-plan @(user.IsPremium ? "plan-premium" : "")"><i class="bi @(user.IsPremium ? "bi-gem" : "bi-circle")"></i>@(user.IsPremium ? "Premium" : "Free")</span></td>
+                            <td><span class="admin-user-status @(user.IsSuspended ? "suspended" : "active")"><i class="bi @(user.IsSuspended ? "bi-lock-fill" : "bi-check-circle-fill")"></i>@(user.IsSuspended ? "Suspended" : "Active")</span></td>
+                            <td class="admin-table-date">@user.CreatedAt.ToString("MMM d, yyyy")</td>
+                            <td><div class="admin-user-actions">
+                                <form asp-action="ToggleAdminRole" asp-route-id="@user.Id" method="post" onsubmit="return confirm('Change this account role?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn @(user.IsAdmin ? "btn-outline-secondary" : "btn-outline-primary")" disabled="@(user.IsCurrentUser || isLastAdmin)"><i class="bi @(user.IsAdmin ? "bi-shield-minus" : "bi-shield-plus")"></i>@(user.IsAdmin ? "Remove admin" : "Make admin")</button>
+                                </form>
+                                <form asp-action="ToggleSuspension" asp-route-id="@user.Id" method="post" onsubmit="return confirm('Change sign-in access for this account?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn @(user.IsSuspended ? "btn-outline-success" : "btn-outline-warning")" disabled="@(user.IsCurrentUser || isLastActiveAdmin)"><i class="bi @(user.IsSuspended ? "bi-unlock" : "bi-person-lock")"></i>@(user.IsSuspended ? "Restore" : "Suspend")</button>
+                                </form>
+                                <form asp-action="DeleteUser" asp-route-id="@user.Id" method="post" onsubmit="return confirm('Permanently delete this account and its CVs and job applications? This cannot be undone.');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-outline-danger admin-delete-user" disabled="@(user.IsCurrentUser || isLastAdmin)" aria-label="Delete @user.FullName" title="Delete user"><i class="bi bi-trash3"></i></button>
+                                </form>
+                            </div>
+                            @if (user.IsCurrentUser || isLastAdmin || isLastActiveAdmin)
+                            {
+                                <small class="admin-table-protection"><i class="bi bi-info-circle"></i> @(user.IsCurrentUser ? "Your account is protected." : isLastAdmin ? "Last administrator is protected." : "Last active administrator is protected.")</small>
+                            }</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</main>

@@ -1,0 +1,74 @@
+@model List<CvBuilder.Application.DTOs.TemplateDto>
+@using System.Text.Json
+@{
+    ViewData["Title"] = "CV Templates";
+    bool isPremium = ViewBag.IsPremium == true;
+    var demoSections = new List<CvSectionDto>
+    {
+        new() { SectionType = SectionType.PersonalInfo, IsVisible = true, Content = JsonSerializer.Serialize(new { FullName = "Jordan Lee", Email = "jordan.lee@email.com", Phone = "+1 555 014 2840", Address = "Austin, Texas", Summary = "Product designer with 6+ years of experience creating useful, accessible digital products. Brings research, product thinking, and visual craft together to help teams solve meaningful customer problems." }) },
+        new() { SectionType = SectionType.Experience, IsVisible = true, Content = JsonSerializer.Serialize(new[] { new { JobTitle = "Senior Product Designer", Company = "Northstar Studio", StartDate = "2022", EndDate = "Present", Description = "Led product design from discovery through launch for a SaaS platform serving 18,000+ customers.\nImproved onboarding completion by 32% through research-led iteration." }, new { JobTitle = "Product Designer", Company = "Brightline Digital", StartDate = "2019", EndDate = "2022", Description = "Partnered with product and engineering to ship accessible web experiences across three product lines." } }) },
+        new() { SectionType = SectionType.Education, IsVisible = true, Content = JsonSerializer.Serialize(new[] { new { Degree = "B.S. Human-Computer Interaction", Institution = "University of Texas at Austin", Year = "2019", Description = "Graduated with honors" } }) },
+        new() { SectionType = SectionType.Skills, IsVisible = true, Content = JsonSerializer.Serialize(new[] { new { Name = "Product strategy", Level = "Advanced" }, new { Name = "Figma", Level = "Expert" }, new { Name = "User research", Level = "Advanced" }, new { Name = "Design systems", Level = "Advanced" }, new { Name = "Prototyping", Level = "Expert" } }) },
+        new() { SectionType = SectionType.Projects, IsVisible = true, Content = JsonSerializer.Serialize(new[] { new { Name = "Atlas design system", Description = "Created a scalable component library adopted across four product teams.", Link = "portfolio.example.com/atlas" } }) },
+        new() { SectionType = SectionType.Certifications, IsVisible = true, Content = JsonSerializer.Serialize(new[] { new { Name = "Certified UX Professional", Issuer = "Nielsen Norman Group", Year = "2023" } }) },
+        new() { SectionType = SectionType.Languages, IsVisible = true, Content = JsonSerializer.Serialize(new[] { new { Name = "English", Proficiency = "Native" }, new { Name = "Spanish", Proficiency = "Professional" } }) }
+    };
+}
+
+<main class="template-gallery-page">
+    <header class="template-gallery-hero">
+        <div class="template-gallery-copy">
+            <span class="template-gallery-eyebrow"><i class="bi bi-stars"></i> MADE TO MAKE A STRONG FIRST IMPRESSION</span>
+            <h1>Find a CV style<br /><span>that feels like you.</span></h1>
+            <p>Every preview shows the actual document layout. Choose a design to start building with it.</p>
+        </div>
+        <div class="template-gallery-stat"><span class="template-gallery-stat-icon"><i class="bi bi-file-earmark-check"></i></span><span><strong>@Model.Count</strong><small>recruiter-ready designs</small></span></div>
+        <div class="template-gallery-glow template-gallery-glow-one"></div><div class="template-gallery-glow template-gallery-glow-two"></div>
+    </header>
+
+    <div class="template-gallery-toolbar">
+        <div><span class="template-gallery-section-label">THE COLLECTION</span><h2>Choose your layout</h2></div>
+        @if (!isPremium)
+        {
+            <a asp-controller="Pricing" asp-action="Index" class="template-upgrade-link"><i class="bi bi-gem"></i> Unlock all designs <i class="bi bi-arrow-up-right"></i></a>
+        }
+    </div>
+
+    <section class="template-gallery-grid" aria-label="CV templates">
+        @foreach (var tpl in Model)
+        {
+            bool locked = tpl.IsPremium && !isPremium;
+            var partialName = tpl.Name switch { "Classic" => "~/Views/Cv/Templates/_Classic.cshtml", "Minimal" => "~/Views/Cv/Templates/_Minimal.cshtml", "Creative" => "~/Views/Cv/Templates/_Creative.cshtml", "ATS-Friendly" => "~/Views/Cv/Templates/_AtsFriendly.cshtml", _ => "~/Views/Cv/Templates/_Modern.cshtml" };
+            var accent = tpl.Name switch { "Classic" => "#91633d", "Minimal" => "#0e8790", "Creative" => "#6850bd", "ATS-Friendly" => "#34445a", _ => "#2563eb" };
+            var sample = new CvDto { Title = "Product Designer", TemplateId = tpl.Id, TemplateName = tpl.Name, AccentColor = accent, FontFamily = tpl.Name == "Classic" ? "Georgia, 'Times New Roman', serif" : "Inter, Arial, sans-serif", Sections = demoSections };
+            <article class="template-gallery-card @(locked ? "template-card-locked" : "")">
+                <div class="template-card-preview" aria-label="Actual @tpl.Name CV preview">
+                    <div class="template-card-document"><partial name="@partialName" model="sample" /></div>
+                    <div class="template-card-preview-shade"></div>
+                    <span class="template-preview-caption"><i class="bi bi-eye"></i> Actual document preview</span>
+                    @if (locked) { <span class="template-lock-chip"><i class="bi bi-lock-fill"></i> Premium design</span> }
+                </div>
+                <div class="template-card-body">
+                    <div class="template-card-heading">
+                        <div><span class="template-card-type">@(tpl.Name == "ATS-Friendly" ? "ATS OPTIMIZED" : tpl.Name == "Creative" ? "BOLD & DISTINCTIVE" : tpl.Name == "Classic" ? "TIMELESS & REFINED" : tpl.Name == "Minimal" ? "CLEAN & FOCUSED" : "MODERN & VERSATILE")</span><h3>@tpl.Name</h3></div>
+                        @if (tpl.IsPremium)
+                        { <span class="template-plan-pill @(locked ? "locked" : "unlocked")"><i class="bi @(locked ? "bi-lock-fill" : "bi-gem")"></i> Pro</span> }
+                        else { <span class="template-plan-pill free">Included</span> }
+                    </div>
+                    <p class="template-card-description">@tpl.Description</p>
+                    <div class="template-card-features"><span><i class="bi bi-check2"></i> Easy to customize</span><span><i class="bi bi-printer"></i> Ready to export</span></div>
+                    @if (locked)
+                    {
+                        <a asp-controller="Pricing" asp-action="Index" class="btn template-card-action template-card-action-locked"><i class="bi bi-gem"></i> Upgrade to use this design <i class="bi bi-arrow-right"></i></a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Cv" asp-action="Create" asp-route-templateId="@tpl.Id" class="btn template-card-action"><i class="bi bi-plus-lg"></i> Use this design <i class="bi bi-arrow-right"></i></a>
+                    }
+                </div>
+            </article>
+        }
+    </section>
+
+    <aside class="template-gallery-note"><i class="bi bi-lightbulb"></i><span><strong>Not sure yet?</strong> You can switch templates and colors later in the CV builder.</span><a asp-controller="Cv" asp-action="Create">Start with a template <i class="bi bi-arrow-right"></i></a></aside>
+</main>

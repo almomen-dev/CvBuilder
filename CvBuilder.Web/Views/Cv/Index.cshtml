@@ -1,0 +1,96 @@
+@model List<CvBuilder.Application.DTOs.CvDto>
+@using System.Text.Json
+@{
+    ViewData["Title"] = "My CVs";
+    bool isPremium = ViewBag.IsPremium == true;
+    bool canCreateMore = ViewBag.CanCreateMore == true;
+    var emptyPreview = new CvDto
+    {
+        Title = "Product Designer",
+        TemplateName = "Modern",
+        AccentColor = "#2563eb",
+        FontFamily = "Inter, Arial, sans-serif",
+        Sections = new List<CvSectionDto>
+        {
+            new() { SectionType = SectionType.PersonalInfo, IsVisible = true, Content = JsonSerializer.Serialize(new { FullName = "Jordan Lee", Email = "jordan.lee@email.com", Phone = "+1 555 014 2840", Address = "Austin, Texas", Summary = "Product designer creating clear, accessible digital experiences. Combines thoughtful research with strong visual craft to solve meaningful customer problems." }) },
+            new() { SectionType = SectionType.Experience, IsVisible = true, Content = JsonSerializer.Serialize(new[] { new { JobTitle = "Product Designer", Company = "Northstar Studio", StartDate = "2022", EndDate = "Present", Description = "Led product design for a customer analytics platform. Improved onboarding completion by 32% through research-led iteration." } }) },
+            new() { SectionType = SectionType.Education, IsVisible = true, Content = JsonSerializer.Serialize(new[] { new { Degree = "B.S. Human-Computer Interaction", Institution = "University of Texas at Austin", Year = "2019", Description = "" } }) },
+            new() { SectionType = SectionType.Skills, IsVisible = true, Content = JsonSerializer.Serialize(new[] { new { Name = "Product strategy", Level = "Advanced" }, new { Name = "Figma", Level = "Expert" }, new { Name = "User research", Level = "Advanced" } }) }
+        }
+    };
+}
+
+<main class="cv-library-page">
+    <header class="cv-library-heading @(Model.Any() ? "" : "cv-library-heading-empty")">
+        <div>
+            <span class="cv-library-eyebrow">YOUR DOCUMENTS</span>
+            <h1>My CVs</h1>
+            <p>Keep every version organized and ready for your next opportunity.</p>
+            <div class="cv-library-plan">
+                @if (isPremium)
+                {
+                    <span class="cv-plan-pill premium"><i class="bi bi-gem"></i> Premium</span>
+                    <span>Unlimited CVs and all designs unlocked</span>
+                }
+                else
+                {
+                    <span class="cv-plan-pill">Free plan</span>
+                    <span>@Model.Count of 1 CV used</span>
+                }
+            </div>
+        </div>
+        @if (Model.Any())
+        {
+            <div class="cv-library-primary">
+                @if (canCreateMore)
+                { <a asp-action="Create" class="btn btn-primary btn-lg"><i class="bi bi-plus-lg me-2"></i>Create a CV</a> }
+                else
+                { <a asp-controller="Pricing" asp-action="Index" class="btn btn-primary btn-lg"><i class="bi bi-gem me-2"></i>Upgrade to create more</a> }
+            </div>
+        }
+    </header>
+
+    @if (!Model.Any())
+    {
+        <section class="cv-library-empty cv-library-empty-featured">
+            <div class="cv-empty-copy">
+                <span class="cv-library-eyebrow"><i class="bi bi-stars"></i> YOUR NEXT CHAPTER STARTS HERE</span>
+                <h2>Turn your experience into your next opportunity.</h2>
+                <p>Build a polished CV one step at a time. Choose a real template, add your experience, and preview your finished document as you go.</p>
+                <a asp-action="Create" class="btn btn-primary btn-lg"><i class="bi bi-plus-lg me-2"></i>Create your first CV <i class="bi bi-arrow-right ms-2"></i></a>
+                <div class="cv-empty-benefits"><span><i class="bi bi-check-circle-fill"></i> Professional layouts</span><span><i class="bi bi-check-circle-fill"></i> Saves as you work</span></div>
+            </div>
+            <div class="cv-empty-preview-wrap">
+                <div class="cv-empty-preview-label"><span><i class="bi bi-eye"></i> REAL TEMPLATE PREVIEW</span><span class="cv-empty-template-name"><i class="bi bi-palette2"></i> Modern</span></div>
+                <div class="cv-empty-preview-document"><partial name="~/Views/Cv/Templates/_Modern.cshtml" model="emptyPreview" /></div>
+                <div class="cv-empty-preview-float"><span><i class="bi bi-check2"></i></span><span><strong>Ready when you are</strong><small>Your first draft starts here</small></span></div>
+            </div>
+        </section>
+    }
+    else
+    {
+        <section class="cv-library-grid" aria-label="Saved CVs">
+            @foreach (var cv in Model)
+            {
+                var cvPartial = cv.TemplateName switch { "Classic" => "~/Views/Cv/Templates/_Classic.cshtml", "Minimal" => "~/Views/Cv/Templates/_Minimal.cshtml", "Creative" => "~/Views/Cv/Templates/_Creative.cshtml", "ATS-Friendly" => "~/Views/Cv/Templates/_AtsFriendly.cshtml", _ => "~/Views/Cv/Templates/_Modern.cshtml" };
+                <article class="cv-library-card" style="--cv-card-accent: @(string.IsNullOrWhiteSpace(cv.AccentColor) ? "#2563eb" : cv.AccentColor)">
+                    <div class="cv-card-preview" aria-label="Preview of @cv.Title"><div class="cv-card-preview-scale"><partial name="@cvPartial" model="cv" /></div><span class="cv-card-preview-label"><i class="bi bi-file-earmark-text"></i> @cv.TemplateName layout</span></div>
+                    <div class="cv-library-card-top"><span class="cv-card-file-icon"><i class="bi bi-file-earmark-person"></i></span><span class="cv-card-updated"><i class="bi bi-clock"></i> Updated @cv.UpdatedAt.ToString("MMM d, yyyy")</span></div>
+                    <div class="cv-library-card-content">
+                        <div class="cv-library-card-title-row"><div><h2>@cv.Title</h2><div class="cv-library-card-tags"><span><i class="bi bi-palette2"></i>@cv.TemplateName</span>@if (cv.IsPublic) { <span class="cv-public-tag"><i class="bi bi-globe2"></i> Public</span> }</div></div></div>
+                        <div class="cv-library-card-progress"><span class="cv-card-accent-line"></span><span>Ready to tailor for a role</span></div>
+                    </div>
+                    <div class="cv-library-card-actions">
+                        <a asp-action="Edit" asp-route-id="@cv.Id" class="btn btn-primary cv-continue-button"><i class="bi bi-pencil-square me-2"></i>Continue editing</a>
+                        <div class="cv-secondary-actions">
+                            <a asp-action="Preview" asp-route-id="@cv.Id" class="btn btn-outline-secondary" title="Preview CV"><i class="bi bi-eye me-1"></i>Preview</a>
+                            <a asp-action="Download" asp-route-id="@cv.Id" class="btn btn-outline-secondary" title="Download PDF"><i class="bi bi-download me-1"></i>PDF</a>
+                            <form asp-action="Duplicate" asp-route-id="@cv.Id" method="post">@Html.AntiForgeryToken()<button type="submit" class="btn btn-icon-quiet" title="Duplicate CV" aria-label="Duplicate CV"><i class="bi bi-copy"></i></button></form>
+                            <form asp-action="Delete" asp-route-id="@cv.Id" method="post" onsubmit="return confirm('Delete this CV permanently?');">@Html.AntiForgeryToken()<button type="submit" class="btn btn-icon-quiet text-danger" title="Delete CV" aria-label="Delete CV"><i class="bi bi-trash3"></i></button></form>
+                        </div>
+                    </div>
+                </article>
+            }
+        </section>
+    }
+</main>

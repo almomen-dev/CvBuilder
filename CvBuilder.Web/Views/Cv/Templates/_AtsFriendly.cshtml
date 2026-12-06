@@ -1,0 +1,104 @@
+@model CvBuilder.Application.DTOs.CvDto
+@{
+    var data = CvParsedContent.FromDto(Model);
+    var displayName = string.IsNullOrWhiteSpace(data.PersonalInfo.FullName) ? Model.Title : data.PersonalInfo.FullName;
+    var profileLinks = new[] {
+        (Label: "LinkedIn", Url: CvParsedContent.ToSafeWebUrl(data.PersonalInfo.LinkedIn)),
+        (Label: "Facebook", Url: CvParsedContent.ToSafeWebUrl(data.PersonalInfo.Facebook)),
+        (Label: "YouTube", Url: CvParsedContent.ToSafeWebUrl(data.PersonalInfo.YouTube)),
+        (Label: "GitHub", Url: CvParsedContent.ToSafeWebUrl(data.PersonalInfo.GitHub)),
+        (Label: "Portfolio", Url: CvParsedContent.ToSafeWebUrl(data.PersonalInfo.Website))
+    }.Where(x => !string.IsNullOrWhiteSpace(x.Url)).ToList();
+}
+
+<!-- ATS-Friendly Template: Simple single-column plain structure for maximum parser accuracy -->
+<div class="cv-document cv-document-ats bg-white border p-5 text-dark" style="font-family: Arial, Helvetica, sans-serif; min-height: 850px;">
+    <div class="mb-3 pb-2 border-bottom border-dark text-center">
+        <h1 class="h3 fw-bold mb-1">@displayName</h1>
+        <div class="small">
+            @string.Join(" | ", new[] { data.PersonalInfo.Email, data.PersonalInfo.Phone, data.PersonalInfo.Address }.Where(x => !string.IsNullOrWhiteSpace(x)))
+        </div>
+        @if (profileLinks.Any()) { <div class="cv-profile-socials cv-profile-socials-dark">@foreach (var link in profileLinks) { <a href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Label</a> }</div> }
+    </div>
+
+    @if (data.IsVisible(Model, SectionType.PersonalInfo) && !string.IsNullOrWhiteSpace(data.PersonalInfo.Summary))
+    {
+        <div class="mb-3">
+            <h6 class="fw-bold text-uppercase border-bottom border-secondary pb-1">Summary</h6>
+            <p class="small mb-0" style="white-space: pre-line;">@data.PersonalInfo.Summary</p>
+        </div>
+    }
+
+    @if (data.IsVisible(Model, SectionType.Skills) && data.Skills.Any())
+    {
+        <div class="mb-3">
+            <h6 class="fw-bold text-uppercase border-bottom border-secondary pb-1">Core Skills</h6>
+            <p class="small mb-0">@string.Join(", ", data.Skills.Select(s => s.Name))</p>
+        </div>
+    }
+
+    @if (data.IsVisible(Model, SectionType.Experience) && data.Experiences.Any())
+    {
+        <div class="mb-3">
+            <h6 class="fw-bold text-uppercase border-bottom border-secondary pb-1">Experience</h6>
+            @foreach (var exp in data.Experiences)
+            {
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small fw-bold">
+                        <span>@exp.JobTitle — @exp.Company</span>
+                        <span>@exp.StartDate - @exp.EndDate</span>
+                    </div>
+                    <p class="small mb-0 mt-1" style="white-space: pre-line;">@exp.Description</p>
+                </div>
+            }
+        </div>
+    }
+
+    @if (data.IsVisible(Model, SectionType.Education) && data.Educations.Any())
+    {
+        <div class="mb-3">
+            <h6 class="fw-bold text-uppercase border-bottom border-secondary pb-1">Education</h6>
+            @foreach (var edu in data.Educations)
+            {
+                <div class="d-flex justify-content-between small mb-1">
+                    <span><strong>@edu.Degree</strong>, @edu.Institution</span>
+                    <span>@edu.Year</span>
+                </div>
+            }
+        </div>
+    }
+
+    @if (data.IsVisible(Model, SectionType.Projects) && data.Projects.Any())
+    {
+        <div class="mb-3">
+            <h6 class="fw-bold text-uppercase border-bottom border-secondary pb-1">Projects</h6>
+            @foreach (var proj in data.Projects)
+            {
+                <div class="small mb-1"><strong>@proj.Name:</strong> @proj.Description @proj.Link</div>
+            }
+        </div>
+    }
+
+    @if (data.IsVisible(Model, SectionType.Certifications) && data.Certifications.Any())
+    {
+        <div class="mb-3">
+            <h6 class="fw-bold text-uppercase border-bottom border-secondary pb-1">Certifications</h6>
+            @foreach (var cert in data.Certifications)
+            {
+                var certDetails = string.Join(" · ", new[] { cert.Issuer, cert.Year }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                <div class="small">
+                    @cert.Name
+                    @if (!string.IsNullOrWhiteSpace(certDetails)) { <span> - @certDetails</span> }
+                </div>
+            }
+        </div>
+    }
+
+    @if (data.IsVisible(Model, SectionType.Languages) && data.Languages.Any())
+    {
+        <div>
+            <h6 class="fw-bold text-uppercase border-bottom border-secondary pb-1">Languages</h6>
+            <p class="small mb-0">@string.Join(", ", data.Languages.Select(l => $"{l.Name} ({l.Proficiency})"))</p>
+        </div>
+    }
+</div>

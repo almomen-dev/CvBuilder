@@ -1,0 +1,788 @@
+@model CvBuilder.Application.DTOs.CvDto
+@{
+    ViewData["Title"] = $"Edit - {Model.Title}";
+    var templates = ViewBag.Templates as List<TemplateDto> ?? new List<TemplateDto>();
+    bool isPremium = ViewBag.IsPremium == true;
+    var parsed = CvParsedContent.FromDto(Model);
+    var skillLevels = new[] { "Beginner", "Intermediate", "Advanced", "Expert" };
+    var languageLevels = new[] { "Basic", "Conversational", "Professional", "Fluent", "Native" };
+}
+
+<header class="cv-editor-header">
+    <div>
+        <div class="cv-editor-kicker"><span class="cv-editor-kicker-dot"></span> CV BUILDER <span>·</span> EDITING DRAFT</div>
+        <h1>@Model.Title</h1>
+        <p>Build a clear, confident CV one step at a time. Your progress stays here while you work.</p>
+    </div>
+    <div class="cv-header-actions">
+        <a asp-action="Preview" asp-route-id="@Model.Id" class="btn btn-outline-primary"><i class="bi bi-eye me-2"></i>Preview</a>
+        <a asp-action="Download" asp-route-id="@Model.Id" class="btn btn-primary"><i class="bi bi-download me-2"></i>Download PDF</a>
+    </div>
+</header>
+
+<div class="row g-4">
+    <!-- Left Column: Multi-Step Wizard Form -->
+    <div class="col-lg-7" id="cvEditorWizard">
+        <form asp-action="Edit" method="post" id="cvEditForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="UserId" />
+            <input type="hidden" asp-for="PublicSlug" />
+            <input type="hidden" id="finishPreview" name="finishPreview" value="false" />
+            <input type="hidden" id="autoSaveFlag" name="autoSave" value="false" />
+
+            <!-- Hidden bound inputs for each CvSectionDto -->
+            @for (int i = 0; i < Model.Sections.Count; i++)
+            {
+                var sec = Model.Sections[i];
+                <input type="hidden" name="Sections[@i].Id" value="@sec.Id" />
+                <input type="hidden" name="Sections[@i].CvId" value="@sec.CvId" />
+                <input type="hidden" name="Sections[@i].SectionType" value="@sec.SectionType" />
+                <input type="hidden" name="Sections[@i].DisplayOrder" value="@sec.DisplayOrder" />
+                <input type="hidden" name="Sections[@i].IsVisible" id="sectionVisible_@sec.SectionType" value="@sec.IsVisible.ToString().ToLower()" />
+                <input type="hidden" name="Sections[@i].Content" id="sectionContent_@sec.SectionType" value="@sec.Content" />
+            }
+
+            <nav class="cv-wizard-progress" aria-label="CV sections">
+                <div class="cv-progress-track"><span id="wizardProgressFill"></span></div>
+                <div class="cv-step-list" id="wizardSteps">
+                    <button type="button" class="cv-stepper-item active" data-step="0"><span class="cv-step-number">1</span><span class="cv-step-label">Design</span></button>
+                    <button type="button" class="cv-stepper-item" data-step="1" disabled><span class="cv-step-number">2</span><span class="cv-step-label">Identity</span></button>
+                    <button type="button" class="cv-stepper-item" data-step="2" disabled><span class="cv-step-number">3</span><span class="cv-step-label">Experience</span></button>
+                    <button type="button" class="cv-stepper-item" data-step="3" disabled><span class="cv-step-number">4</span><span class="cv-step-label">Education</span></button>
+                    <button type="button" class="cv-stepper-item" data-step="4" disabled><span class="cv-step-number">5</span><span class="cv-step-label">Skills</span></button>
+                    <button type="button" class="cv-stepper-item" data-step="5" disabled><span class="cv-step-number">6</span><span class="cv-step-label">Projects</span></button>
+                    <button type="button" class="cv-stepper-item" data-step="6" disabled><span class="cv-step-number">7</span><span class="cv-step-label">More</span></button>
+                </div>
+                <div class="cv-step-status"><span id="wizardStepCount">Step 1 of 7</span><span id="wizardStepTitle">Choose your design</span></div>
+            </nav>
+
+            <div class="tab-content cv-step-panel">
+                <!-- STEP 1: Style & Sharing -->
+                <div class="tab-pane fade show active" id="step1">
+                    <h5 class="fw-bold mb-3">Step 1: CV Title, Template &amp; Sharing</h5>
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label fw-semibold">CV Title</label>
+                        <input asp-for="Title" class="form-control" data-step-required="true" />
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="TemplateId" class="form-label fw-semibold">Template</label>
+                            <select asp-for="TemplateId" class="form-select" data-step-required="true">
+                                @foreach (var tpl in templates)
+                                {
+                                    bool locked = tpl.IsPremium && !isPremium;
+                                    <option value="@tpl.Id" disabled="@(locked ? "disabled" : null)">
+                                        @tpl.Name @(tpl.IsPremium ? (locked ? "(Premium - Locked)" : "(Premium)") : "(Free)")
+                                    </option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="AccentColor" class="form-label fw-semibold">Accent Color</label>
+                            <input asp-for="AccentColor" type="color" class="form-control form-control-color w-100" />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="FontFamily" class="form-label fw-semibold">Font Family</label>
+                        <select asp-for="FontFamily" class="form-select">
+                            <option value="Inter, Arial, sans-serif">Modern Sans-Serif</option>
+                            <option value="Georgia, 'Times New Roman', serif">Classic Serif</option>
+                            <option value="'Segoe UI', Tahoma, sans-serif">Clean UI</option>
+                        </select>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input asp-for="IsPublic" class="form-check-input" />
+                        <label asp-for="IsPublic" class="form-check-label">Enable Public Share Link</label>
+                    </div>
+                    @if (Model.IsPublic && !string.IsNullOrWhiteSpace(Model.PublicSlug))
+                    {
+                        <div class="alert alert-info py-2 small">
+                            Public Link: <a href="/cv/public/@Model.PublicSlug" target="_blank">/cv/public/@Model.PublicSlug</a>
+                        </div>
+                    }
+                </div>
+
+                <!-- STEP 2: Personal Info -->
+                <div class="tab-pane fade" id="step2">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0">Step 2: Personal Info</h5>
+                        <div class="form-check">
+                            <input class="form-check-input visibility-toggle" type="checkbox" data-section="PersonalInfo"
+                                   @(parsed.IsVisible(Model, SectionType.PersonalInfo) ? "checked" : "") />
+                            <label class="form-check-label small">Visible</label>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-6">
+                            <label class="form-label small">Full name</label>
+                            <input type="text" class="form-control" id="piFullName" data-step-required="true" placeholder="e.g., Jordan Lee" value="@parsed.PersonalInfo.FullName" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small">Email</label>
+                            <input type="email" class="form-control" id="piEmail" data-step-required="true" placeholder="you@example.com" value="@parsed.PersonalInfo.Email" />
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small">Phone</label>
+                            <input type="text" class="form-control" id="piPhone" value="@parsed.PersonalInfo.Phone" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small">Address</label>
+                            <input type="text" class="form-control" id="piAddress" value="@parsed.PersonalInfo.Address" />
+                        </div>
+                    </div>
+                    <div class="cv-profile-links-box mb-3">
+                        <div class="cv-profile-links-heading"><i class="bi bi-link-45deg"></i><span><strong>Professional links</strong><small>Optional — add a profile or portfolio you want employers to see.</small></span></div>
+                        <div class="row g-2 mt-1">
+                            <div class="col-md-6"><label class="form-label small">LinkedIn</label><input type="text" inputmode="url" class="form-control" id="piLinkedIn" placeholder="linkedin.com/in/yourname" value="@parsed.PersonalInfo.LinkedIn" /></div>
+                            <div class="col-md-6"><label class="form-label small">Portfolio / website</label><input type="text" inputmode="url" class="form-control" id="piWebsite" placeholder="yourportfolio.com" value="@parsed.PersonalInfo.Website" /></div>
+                            <div class="col-md-4"><label class="form-label small">GitHub</label><input type="text" inputmode="url" class="form-control" id="piGitHub" placeholder="github.com/yourname" value="@parsed.PersonalInfo.GitHub" /></div>
+                            <div class="col-md-4"><label class="form-label small">YouTube</label><input type="text" inputmode="url" class="form-control" id="piYouTube" placeholder="youtube.com/@@yourname" value="@parsed.PersonalInfo.YouTube" /></div>
+                            <div class="col-md-4"><label class="form-label small">Facebook</label><input type="text" inputmode="url" class="form-control" id="piFacebook" placeholder="facebook.com/yourname" value="@parsed.PersonalInfo.Facebook" /></div>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label small mb-0">Professional Summary</label>
+                            <button type="button" class="btn btn-ai-suggest btn-sm rounded-pill px-3" id="btnGenerateSummary">
+                                <span id="summarySpinner" class="spinner-border spinner-border-sm d-none me-1"></span>
+                                <i class="bi bi-magic me-1"></i>Generate Summary
+                                @if (!isPremium) { <i class="bi bi-lock-fill ms-1"></i> }
+                            </button>
+                        </div>
+                        <textarea class="form-control" rows="4" id="piSummary">@parsed.PersonalInfo.Summary</textarea>
+                    </div>
+                </div>
+
+                <!-- STEP 3: Experience (with jQuery AJAX Generate Suggestions button) -->
+                <div class="tab-pane fade" id="step3">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0">Step 3: Experience</h5>
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="form-check mb-0">
+                                <input class="form-check-input visibility-toggle" type="checkbox" data-section="Experience"
+                                       @(parsed.IsVisible(Model, SectionType.Experience) ? "checked" : "") />
+                                <label class="form-check-label small">Visible</label>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-success" id="btnAddExp">
+                                <i class="bi bi-plus-lg"></i> Add
+                            </button>
+                        </div>
+                    </div>
+                    <div id="experienceList">
+                        @foreach (var exp in parsed.Experiences)
+                        {
+                            <div class="border rounded p-3 mb-3 bg-light exp-item">
+                                <div class="row g-2 mb-2">
+                                    <div class="col-md-6">
+                                        <input type="text" class="form-control form-control-sm exp-title" placeholder="Job Title" value="@exp.JobTitle" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input type="text" class="form-control form-control-sm exp-company" placeholder="Company" value="@exp.Company" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input type="text" class="form-control form-control-sm exp-start" placeholder="Start Date (e.g., Jan 2024)" value="@exp.StartDate" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input type="text" class="form-control form-control-sm exp-end" placeholder="End Date (e.g., Present)" value="@exp.EndDate" />
+                                    </div>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <small class="text-muted">Description / Bullet Points</small>
+                                    <button type="button" class="btn btn-ai-suggest btn-sm rounded-pill px-3 btn-gen-bullets">
+                                        <span class="spinner-border spinner-border-sm d-none me-1 bullet-spinner"></span>
+                                        <i class="bi bi-stars me-1"></i>Generate Suggestions
+                                        @if (!isPremium) { <i class="bi bi-lock-fill ms-1"></i> }
+                                    </button>
+                                </div>
+                                <textarea class="form-control form-control-sm exp-desc mb-2" rows="3" placeholder="Achievements and responsibilities...">@exp.Description</textarea>
+                                <button type="button" class="btn btn-sm btn-outline-danger btn-remove-item">Remove</button>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- STEP 4: Education -->
+                <div class="tab-pane fade" id="step4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0">Step 4: Education</h5>
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="form-check mb-0">
+                                <input class="form-check-input visibility-toggle" type="checkbox" data-section="Education"
+                                       @(parsed.IsVisible(Model, SectionType.Education) ? "checked" : "") />
+                                <label class="form-check-label small">Visible</label>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-success" id="btnAddEdu">
+                                <i class="bi bi-plus-lg"></i> Add
+                            </button>
+                        </div>
+                    </div>
+                    <div id="educationList">
+                        @foreach (var edu in parsed.Educations)
+                        {
+                            <div class="border rounded p-3 mb-3 bg-light edu-item">
+                                <div class="row g-2 mb-2">
+                                    <div class="col-md-5"><input type="text" class="form-control form-control-sm edu-degree" placeholder="Degree (e.g., BSc in CSE)" value="@edu.Degree" /></div>
+                                    <div class="col-md-5"><input type="text" class="form-control form-control-sm edu-inst" placeholder="Institution" value="@edu.Institution" /></div>
+                                    <div class="col-md-2"><input type="text" class="form-control form-control-sm edu-year" placeholder="Year" value="@edu.Year" /></div>
+                                </div>
+                                <input type="text" class="form-control form-control-sm edu-desc mb-2" placeholder="Optional details (GPA, honors)" value="@edu.Description" />
+                                <button type="button" class="btn btn-sm btn-outline-danger btn-remove-item">Remove</button>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- STEP 5: Skills -->
+                <div class="tab-pane fade" id="step5">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0">Step 5: Skills</h5>
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="form-check mb-0">
+                                <input class="form-check-input visibility-toggle" type="checkbox" data-section="Skills"
+                                       @(parsed.IsVisible(Model, SectionType.Skills) ? "checked" : "") />
+                                <label class="form-check-label small">Visible</label>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-success" id="btnAddSkill">
+                                <i class="bi bi-plus-lg"></i> Add
+                            </button>
+                        </div>
+                    </div>
+                    <div id="skillsList">
+                        @foreach (var skill in parsed.Skills)
+                        {
+                            <div class="input-group input-group-sm mb-2 skill-item">
+                                <input type="text" class="form-control skill-name" placeholder="Skill (e.g., ASP.NET Core)" value="@skill.Name" />
+                                <select class="form-select skill-level" aria-label="Skill proficiency">
+                                    <option value="">Select level</option>
+                                    @foreach (var level in skillLevels)
+                                    {
+                                        <option value="@level" selected="@(string.Equals(skill.Level, level, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@level</option>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(skill.Level) && !skillLevels.Contains(skill.Level, StringComparer.OrdinalIgnoreCase))
+                                    {
+                                        <option value="@skill.Level" selected>@skill.Level</option>
+                                    }
+                                </select>
+                                <button type="button" class="btn btn-outline-danger btn-remove-item"><i class="bi bi-trash"></i></button>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- STEP 6: Projects -->
+                <div class="tab-pane fade" id="step6">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0">Step 6: Projects</h5>
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="form-check mb-0">
+                                <input class="form-check-input visibility-toggle" type="checkbox" data-section="Projects"
+                                       @(parsed.IsVisible(Model, SectionType.Projects) ? "checked" : "") />
+                                <label class="form-check-label small">Visible</label>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-success" id="btnAddProject">
+                                <i class="bi bi-plus-lg"></i> Add
+                            </button>
+                        </div>
+                    </div>
+                    <div id="projectsList">
+                        @foreach (var proj in parsed.Projects)
+                        {
+                            <div class="border rounded p-3 mb-3 bg-light proj-item">
+                                <div class="row g-2 mb-2">
+                                    <div class="col-md-6"><input type="text" class="form-control form-control-sm proj-name" placeholder="Project Name" value="@proj.Name" /></div>
+                                    <div class="col-md-6"><input type="text" class="form-control form-control-sm proj-link" placeholder="GitHub / Live URL" value="@proj.Link" /></div>
+                                </div>
+                                <textarea class="form-control form-control-sm proj-desc mb-2" rows="2" placeholder="Project description">@proj.Description</textarea>
+                                <button type="button" class="btn btn-sm btn-outline-danger btn-remove-item">Remove</button>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- STEP 7: Certifications & Languages -->
+                <div class="tab-pane fade" id="step7">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5 class="fw-bold mb-0">Step 7: Certifications &amp; Languages</h5>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
+                        <span class="fw-semibold">Certifications</span>
+                        <div class="d-flex gap-3 align-items-center">
+                            <div class="form-check mb-0">
+                                <input class="form-check-input visibility-toggle" type="checkbox" data-section="Certifications"
+                                       @(parsed.IsVisible(Model, SectionType.Certifications) ? "checked" : "") />
+                                <label class="form-check-label small">Visible</label>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-success" id="btnAddCert"><i class="bi bi-plus-lg"></i> Add</button>
+                        </div>
+                    </div>
+                    <div id="certList">
+                        @foreach (var cert in parsed.Certifications)
+                        {
+                            <div class="input-group input-group-sm mb-2 cert-item">
+                                <input type="text" class="form-control cert-name" placeholder="Name" value="@cert.Name" />
+                                <input type="text" class="form-control cert-issuer" placeholder="Issuer" value="@cert.Issuer" />
+                                <input type="text" class="form-control cert-year" placeholder="Year" value="@cert.Year" />
+                                <button type="button" class="btn btn-outline-danger btn-remove-item"><i class="bi bi-trash"></i></button>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
+                        <span class="fw-semibold">Languages</span>
+                        <div class="d-flex gap-3 align-items-center">
+                            <div class="form-check mb-0">
+                                <input class="form-check-input visibility-toggle" type="checkbox" data-section="Languages"
+                                       @(parsed.IsVisible(Model, SectionType.Languages) ? "checked" : "") />
+                                <label class="form-check-label small">Visible</label>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-success" id="btnAddLang"><i class="bi bi-plus-lg"></i> Add</button>
+                        </div>
+                    </div>
+                    <div id="langList">
+                        @foreach (var lang in parsed.Languages)
+                        {
+                            <div class="input-group input-group-sm mb-2 lang-item">
+                                <input type="text" class="form-control lang-name" placeholder="Language (e.g., English)" value="@lang.Name" />
+                                <select class="form-select lang-prof" aria-label="Language proficiency">
+                                    <option value="">Select proficiency</option>
+                                    @foreach (var level in languageLevels)
+                                    {
+                                        <option value="@level" selected="@(string.Equals(lang.Proficiency, level, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@level</option>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(lang.Proficiency) && !languageLevels.Contains(lang.Proficiency, StringComparer.OrdinalIgnoreCase))
+                                    {
+                                        <option value="@lang.Proficiency" selected>@lang.Proficiency</option>
+                                    }
+                                </select>
+                                <button type="button" class="btn btn-outline-danger btn-remove-item"><i class="bi bi-trash"></i></button>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+            </div>
+            <footer class="cv-step-actions">
+                <button type="button" id="wizardBack" class="btn btn-light cv-back-button" disabled><i class="bi bi-arrow-left me-2"></i>Back</button>
+                <span class="cv-save-status" id="cvSaveStatus"><i class="bi bi-check-circle-fill"></i> All changes saved</span>
+                <button type="button" id="wizardNext" class="btn btn-primary cv-next-button">Continue <i class="bi bi-arrow-right ms-2"></i></button>
+            </footer>
+        </form>
+    </div>
+
+    <!-- Right Column: Live Preview Iframe -->
+    <div class="col-lg-5">
+        <div class="cv-preview-sticky">
+        <div class="card cv-preview-card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-semibold"><i class="bi bi-eye me-2 text-primary"></i>Live preview</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('livePreviewFrame').contentWindow.location.reload();">
+                    <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+                </button>
+            </div>
+            <div class="card-body p-2 cv-preview-frame-wrap">
+                <iframe id="livePreviewFrame"
+                        src="@Url.Action("Preview", "Cv", new { id = Model.Id, embedded = true })"
+                        title="Live CV preview"
+                        style="width: 100%; height: min(78vh, 920px); min-height: 650px; border: none; background: white; border-radius: 10px;"></iframe>
+            </div>
+        </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            const form = document.getElementById("cvEditForm");
+            const wizardPanels = Array.from(document.querySelectorAll(".cv-step-panel > .tab-pane"));
+            const stepButtons = Array.from(document.querySelectorAll(".cv-stepper-item"));
+            const stepTitles = ["Choose your design", "Add your contact details", "Tell us about your experience", "Add your education", "Highlight your skills", "Showcase your projects", "Add the finishing touches"];
+            let activeStep = 0;
+            let highestStep = 0;
+            let autoSaveTimer = null;
+            let saveInProgress = false;
+            let saveQueued = false;
+            let finishAfterSave = false;
+
+            function showStep(index) {
+                activeStep = index;
+                wizardPanels.forEach((panel, i) => {
+                    panel.classList.toggle("active", i === index);
+                    panel.classList.toggle("show", i === index);
+                });
+                stepButtons.forEach((button, i) => {
+                    button.classList.toggle("active", i === index);
+                    button.classList.toggle("complete", i < index);
+                    button.disabled = i > highestStep;
+                });
+                document.getElementById("wizardProgressFill").style.width = (index / (wizardPanels.length - 1) * 100) + "%";
+                document.getElementById("wizardStepCount").textContent = "Step " + (index + 1) + " of " + wizardPanels.length;
+                document.getElementById("wizardStepTitle").textContent = stepTitles[index];
+                document.getElementById("wizardBack").disabled = index === 0;
+                const nextButton = document.getElementById("wizardNext");
+                nextButton.innerHTML = index === wizardPanels.length - 1
+                    ? 'Finish &amp; preview <i class="bi bi-arrow-up-right ms-2"></i>'
+                    : 'Continue <i class="bi bi-arrow-right ms-2"></i>';
+            }
+
+            function validateActiveStep() {
+                const fields = wizardPanels[activeStep].querySelectorAll("[data-step-required='true']");
+                for (const field of fields) {
+                    const value = (field.value || "").trim();
+                    const isEmail = field.type === "email";
+                    const validEmail = !isEmail || !field.validity.typeMismatch;
+                    if (!value || !validEmail) {
+                        field.setCustomValidity(!value ? "Please complete this field to continue." : "Enter a valid email address.");
+                        field.reportValidity();
+                        field.addEventListener("input", () => field.setCustomValidity(""), { once: true });
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            document.getElementById("wizardBack").addEventListener("click", () => {
+                if (activeStep > 0) showStep(activeStep - 1);
+            });
+            stepButtons.forEach(button => button.addEventListener("click", () => {
+                const requested = Number(button.dataset.step);
+                if (!button.disabled && requested < activeStep) showStep(requested);
+            }));
+            document.getElementById("wizardNext").addEventListener("click", () => {
+                if (!validateActiveStep()) return;
+                if (activeStep < wizardPanels.length - 1) {
+                    highestStep = Math.max(highestStep, activeStep + 1);
+                    showStep(activeStep + 1);
+                    queueAutoSave();
+                    document.getElementById("cvEditorWizard").scrollIntoView({ behavior: "smooth", block: "start" });
+                    return;
+                }
+                if (autoSaveTimer) clearTimeout(autoSaveTimer);
+                serializeSections();
+                document.getElementById("finishPreview").value = "true";
+                if (saveInProgress) {
+                    finishAfterSave = true;
+                    return;
+                }
+                form.requestSubmit();
+            });
+
+            function serializeSections() {
+                document.querySelectorAll(".visibility-toggle").forEach(toggle => {
+                    const section = toggle.dataset.section;
+                    document.getElementById("sectionVisible_" + section).value = toggle.checked ? "true" : "false";
+                });
+                const setContent = (section, value) => document.getElementById("sectionContent_" + section).value = JSON.stringify(value);
+                setContent("PersonalInfo", {
+                    FullName: $("#piFullName").val() || "", Email: $("#piEmail").val() || "",
+                    Phone: $("#piPhone").val() || "", Address: $("#piAddress").val() || "", Summary: $("#piSummary").val() || "",
+                    LinkedIn: $("#piLinkedIn").val() || "", Facebook: $("#piFacebook").val() || "",
+                    YouTube: $("#piYouTube").val() || "", GitHub: $("#piGitHub").val() || "", Website: $("#piWebsite").val() || ""
+                });
+                const collect = (selector, map) => Array.from(document.querySelectorAll(selector)).map(map);
+                setContent("Experience", collect(".exp-item", item => ({
+                    JobTitle: $(item).find(".exp-title").val() || "", Company: $(item).find(".exp-company").val() || "",
+                    StartDate: $(item).find(".exp-start").val() || "", EndDate: $(item).find(".exp-end").val() || "",
+                    Description: $(item).find(".exp-desc").val() || ""
+                })));
+                setContent("Education", collect(".edu-item", item => ({
+                    Degree: $(item).find(".edu-degree").val() || "", Institution: $(item).find(".edu-inst").val() || "",
+                    Year: $(item).find(".edu-year").val() || "", Description: $(item).find(".edu-desc").val() || ""
+                })));
+                setContent("Skills", collect(".skill-item", item => ({
+                    Name: $(item).find(".skill-name").val() || "", Level: $(item).find(".skill-level").val() || ""
+                })).filter(skill => skill.Name.trim()));
+                setContent("Projects", collect(".proj-item", item => ({
+                    Name: $(item).find(".proj-name").val() || "", Link: $(item).find(".proj-link").val() || "",
+                    Description: $(item).find(".proj-desc").val() || ""
+                })));
+                setContent("Certifications", collect(".cert-item", item => ({
+                    Name: $(item).find(".cert-name").val() || "", Issuer: $(item).find(".cert-issuer").val() || "",
+                    Year: $(item).find(".cert-year").val() || ""
+                })));
+                setContent("Languages", collect(".lang-item", item => ({
+                    Name: $(item).find(".lang-name").val() || "", Proficiency: $(item).find(".lang-prof").val() || ""
+                })));
+            }
+
+            function queueAutoSave() {
+                clearTimeout(autoSaveTimer);
+                autoSaveTimer = setTimeout(saveDraft, 700);
+            }
+
+            function saveDraft() {
+                if (!$("#Title").val().trim() || !$("#TemplateId").val()) return;
+                if (saveInProgress) { saveQueued = true; return; }
+                serializeSections();
+                saveInProgress = true;
+                $("#autoSaveFlag").val("true");
+                $("#cvSaveStatus").html('<span class="spinner-border spinner-border-sm"></span> Saving your changes…');
+                $.ajax({
+                    url: form.action,
+                    type: "POST",
+                    data: $(form).serialize(),
+                    success: function () {
+                        $("#cvSaveStatus").html('<i class="bi bi-check-circle-fill"></i> All changes saved');
+                        const preview = document.getElementById("livePreviewFrame");
+                        if (preview && preview.contentWindow) preview.contentWindow.location.reload();
+                    },
+                    error: function () { $("#cvSaveStatus").html('<i class="bi bi-exclamation-circle-fill"></i> Could not save — check your connection'); },
+                    complete: function () {
+                        saveInProgress = false;
+                        $("#autoSaveFlag").val("false");
+                        if (finishAfterSave) {
+                            finishAfterSave = false;
+                            serializeSections();
+                            form.requestSubmit();
+                            return;
+                        }
+                        if (saveQueued) { saveQueued = false; saveDraft(); }
+                    }
+                });
+            }
+
+            $(form).on("input change", "input,select,textarea,.visibility-toggle", queueAutoSave);
+            showStep(0);
+
+            // Remove item helper
+            $(document).on("click", ".btn-remove-item", function () {
+                $(this).closest(".exp-item, .edu-item, .skill-item, .proj-item, .cert-item, .lang-item").remove();
+            });
+
+            $(document).on("click", "#btnAddExp, #btnAddEdu, #btnAddSkill, #btnAddProject, #btnAddCert, #btnAddLang", function () {
+                setTimeout(queueAutoSave, 0);
+            });
+
+            // Add dynamic row templates
+            $("#btnAddExp").click(function () {
+                $("#experienceList").append(`
+                    <div class="border rounded p-3 mb-3 bg-light exp-item">
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6"><input type="text" class="form-control form-control-sm exp-title" placeholder="Job Title" /></div>
+                            <div class="col-md-6"><input type="text" class="form-control form-control-sm exp-company" placeholder="Company" /></div>
+                            <div class="col-md-6"><input type="text" class="form-control form-control-sm exp-start" placeholder="Start Date" /></div>
+                            <div class="col-md-6"><input type="text" class="form-control form-control-sm exp-end" placeholder="End Date" /></div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <small class="text-muted">Description / Bullet Points</small>
+                            <button type="button" class="btn btn-outline-primary btn-sm btn-gen-bullets">
+                                <span class="spinner-border spinner-border-sm d-none me-1 bullet-spinner"></span>
+                                <i class="bi bi-stars me-1"></i>Generate Suggestions
+                            </button>
+                        </div>
+                        <textarea class="form-control form-control-sm exp-desc mb-2" rows="3" placeholder="Achievements and responsibilities..."></textarea>
+                        <button type="button" class="btn btn-sm btn-outline-danger btn-remove-item">Remove</button>
+                    </div>`);
+            });
+
+            $("#btnAddEdu").click(function () {
+                $("#educationList").append(`
+                    <div class="border rounded p-3 mb-3 bg-light edu-item">
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-5"><input type="text" class="form-control form-control-sm edu-degree" placeholder="Degree" /></div>
+                            <div class="col-md-5"><input type="text" class="form-control form-control-sm edu-inst" placeholder="Institution" /></div>
+                            <div class="col-md-2"><input type="text" class="form-control form-control-sm edu-year" placeholder="Year" /></div>
+                        </div>
+                        <input type="text" class="form-control form-control-sm edu-desc mb-2" placeholder="Optional details" />
+                        <button type="button" class="btn btn-sm btn-outline-danger btn-remove-item">Remove</button>
+                    </div>`);
+            });
+
+            $("#btnAddSkill").click(function () {
+                $("#skillsList").append(`
+                    <div class="input-group input-group-sm mb-2 skill-item">
+                        <input type="text" class="form-control skill-name" placeholder="Skill (e.g., C#)" />
+                        <select class="form-select skill-level" aria-label="Skill proficiency"><option value="">Select level</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option><option>Expert</option></select>
+                        <button type="button" class="btn btn-outline-danger btn-remove-item"><i class="bi bi-trash"></i></button>
+                    </div>`);
+            });
+
+            $("#btnAddProject").click(function () {
+                $("#projectsList").append(`
+                    <div class="border rounded p-3 mb-3 bg-light proj-item">
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6"><input type="text" class="form-control form-control-sm proj-name" placeholder="Project Name" /></div>
+                            <div class="col-md-6"><input type="text" class="form-control form-control-sm proj-link" placeholder="URL" /></div>
+                        </div>
+                        <textarea class="form-control form-control-sm proj-desc mb-2" rows="2" placeholder="Description"></textarea>
+                        <button type="button" class="btn btn-sm btn-outline-danger btn-remove-item">Remove</button>
+                    </div>`);
+            });
+
+            $("#btnAddCert").click(function () {
+                $("#certList").append(`
+                    <div class="input-group input-group-sm mb-2 cert-item">
+                        <input type="text" class="form-control cert-name" placeholder="Name" />
+                        <input type="text" class="form-control cert-issuer" placeholder="Issuer" />
+                        <input type="text" class="form-control cert-year" placeholder="Year" />
+                        <button type="button" class="btn btn-outline-danger btn-remove-item"><i class="bi bi-trash"></i></button>
+                    </div>`);
+            });
+
+            $("#btnAddLang").click(function () {
+                $("#langList").append(`
+                    <div class="input-group input-group-sm mb-2 lang-item">
+                        <input type="text" class="form-control lang-name" placeholder="Language" />
+                        <select class="form-select lang-prof" aria-label="Language proficiency"><option value="">Select proficiency</option><option>Basic</option><option>Conversational</option><option>Professional</option><option>Fluent</option><option>Native</option></select>
+                        <button type="button" class="btn btn-outline-danger btn-remove-item"><i class="bi bi-trash"></i></button>
+                    </div>`);
+                queueAutoSave();
+            });
+
+            // jQuery AJAX: Generate Bullet Suggestions (Local offline service)
+            $(document).on("click", ".btn-gen-bullets", function () {
+                var card = $(this).closest(".exp-item");
+                var jobTitle = card.find(".exp-title").val();
+                var company = card.find(".exp-company").val();
+                var textarea = card.find(".exp-desc");
+                var spinner = $(this).find(".bullet-spinner");
+
+                spinner.removeClass("d-none");
+
+                $.ajax({
+                    url: "/Suggestion/GenerateBullet",
+                    type: "POST",
+                    data: { jobTitle: jobTitle, company: company },
+                    success: function (res) {
+                        spinner.addClass("d-none");
+                        if (!res.success && res.redirectUrl) {
+                            window.location.href = res.redirectUrl;
+                            return;
+                        }
+                        if (res.success && res.bullets) {
+                            var formatted = res.bullets.map(function (b) { return "• " + b; }).join("\n");
+                            var existing = textarea.val().trim();
+                            textarea.val(existing ? existing + "\n" + formatted : formatted).trigger("input");
+                        }
+                    },
+                    error: function () {
+                        spinner.addClass("d-none");
+                        alert("Could not generate suggestions.");
+                    }
+                });
+            });
+
+            // jQuery AJAX: Generate Professional Summary from entered Skills
+            $("#btnGenerateSummary").click(function () {
+                var skills = [];
+                $(".skill-name").each(function () {
+                    var val = $(this).val().trim();
+                    if (val) skills.push(val);
+                });
+
+                var spinner = $("#summarySpinner");
+                spinner.removeClass("d-none");
+
+                $.ajax({
+                    url: "/Suggestion/GenerateSummary",
+                    type: "POST",
+                    data: { skills: skills.join(",") },
+                    success: function (res) {
+                        spinner.addClass("d-none");
+                        if (!res.success && res.redirectUrl) {
+                            window.location.href = res.redirectUrl;
+                            return;
+                        }
+                        if (res.success && res.summary) {
+                            $("#piSummary").val(res.summary).trigger("input");
+                        }
+                    },
+                    error: function () {
+                        spinner.addClass("d-none");
+                        alert("Could not generate summary.");
+                    }
+                });
+            });
+
+            // Serialize all section inputs into JSON strings before form submission
+            $("#cvEditForm").on("submit", function () {
+                $(".visibility-toggle").each(function () {
+                    var sec = $(this).data("section");
+                    $("#sectionVisible_" + sec).val($(this).is(":checked") ? "true" : "false");
+                });
+
+                var personalObj = {
+                    FullName: $("#piFullName").val() || "",
+                    Email: $("#piEmail").val() || "",
+                    Phone: $("#piPhone").val() || "",
+                    Address: $("#piAddress").val() || "",
+                    Summary: $("#piSummary").val() || "",
+                    LinkedIn: $("#piLinkedIn").val() || "",
+                    Facebook: $("#piFacebook").val() || "",
+                    YouTube: $("#piYouTube").val() || "",
+                    GitHub: $("#piGitHub").val() || "",
+                    Website: $("#piWebsite").val() || ""
+                };
+                $("#sectionContent_PersonalInfo").val(JSON.stringify(personalObj));
+
+                var expArr = [];
+                $(".exp-item").each(function () {
+                    expArr.push({
+                        JobTitle: $(this).find(".exp-title").val() || "",
+                        Company: $(this).find(".exp-company").val() || "",
+                        StartDate: $(this).find(".exp-start").val() || "",
+                        EndDate: $(this).find(".exp-end").val() || "",
+                        Description: $(this).find(".exp-desc").val() || ""
+                    });
+                });
+                $("#sectionContent_Experience").val(JSON.stringify(expArr));
+
+                var eduArr = [];
+                $(".edu-item").each(function () {
+                    eduArr.push({
+                        Degree: $(this).find(".edu-degree").val() || "",
+                        Institution: $(this).find(".edu-inst").val() || "",
+                        Year: $(this).find(".edu-year").val() || "",
+                        Description: $(this).find(".edu-desc").val() || ""
+                    });
+                });
+                $("#sectionContent_Education").val(JSON.stringify(eduArr));
+
+                var skillArr = [];
+                $(".skill-item").each(function () {
+                    var name = $(this).find(".skill-name").val() || "";
+                    if (name.trim()) {
+                        skillArr.push({
+                            Name: name,
+                            Level: $(this).find(".skill-level").val() || ""
+                        });
+                    }
+                });
+                $("#sectionContent_Skills").val(JSON.stringify(skillArr));
+
+                var projArr = [];
+                $(".proj-item").each(function () {
+                    projArr.push({
+                        Name: $(this).find(".proj-name").val() || "",
+                        Link: $(this).find(".proj-link").val() || "",
+                        Description: $(this).find(".proj-desc").val() || ""
+                    });
+                });
+                $("#sectionContent_Projects").val(JSON.stringify(projArr));
+
+                var certArr = [];
+                $(".cert-item").each(function () {
+                    certArr.push({
+                        Name: $(this).find(".cert-name").val() || "",
+                        Issuer: $(this).find(".cert-issuer").val() || "",
+                        Year: $(this).find(".cert-year").val() || ""
+                    });
+                });
+                $("#sectionContent_Certifications").val(JSON.stringify(certArr));
+
+                var langArr = [];
+                $(".lang-item").each(function () {
+                    langArr.push({
+                        Name: $(this).find(".lang-name").val() || "",
+                        Proficiency: $(this).find(".lang-prof").val() || ""
+                    });
+                });
+                $("#sectionContent_Languages").val(JSON.stringify(langArr));
+            });
+        });
+    </script>
+}

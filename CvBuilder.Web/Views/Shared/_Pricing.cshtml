@@ -1,0 +1,81 @@
+@{
+    bool isPremium = ViewBag.IsPremium == true;
+}
+
+<section class="pricing-grid" aria-label="Available plans">
+    <article class="pricing-card pricing-card-free @(isPremium ? "" : "current")">
+        <div class="pricing-card-top">
+            <div class="pricing-plan-heading"><span class="pricing-plan-icon free"><i class="bi bi-feather"></i></span><span class="pricing-tier-label">STARTER</span></div>
+            @if (!isPremium) { <span class="pricing-current-pill"><i class="bi bi-check-circle-fill"></i> Your plan</span> }
+            <h3>Free</h3>
+            <p class="pricing-card-description">Everything you need to create and share your first professional CV.</p>
+            <div class="pricing-price"><strong>$0</strong><span>forever</span></div>
+        </div>
+        <div class="pricing-card-content">
+            <span class="pricing-includes-label">INCLUDED</span>
+            <ul class="pricing-features">
+                <li><i class="bi bi-check-circle-fill included"></i><span>Up to <strong>1 CV</strong></span></li>
+                <li><i class="bi bi-check-circle-fill included"></i><span><strong>2 professional templates</strong><small>Modern and Classic designs</small></span></li>
+                <li><i class="bi bi-check-circle-fill included"></i><span>PDF export</span></li>
+                <li><i class="bi bi-check-circle-fill included"></i><span>Job application tracker</span></li>
+            </ul>
+            <div class="pricing-divider"></div>
+            <span class="pricing-includes-label">NOT INCLUDED</span>
+            <ul class="pricing-features pricing-features-muted">
+                <li><i class="bi bi-dash-circle"></i><span>Premium templates</span></li>
+                <li><i class="bi bi-dash-circle"></i><span>ATS keyword checker</span></li>
+                <li><i class="bi bi-dash-circle"></i><span>Writing suggestions</span></li>
+            </ul>
+        </div>
+        <footer class="pricing-card-footer">
+            @if (!isPremium)
+            {
+                <span class="pricing-current-action"><i class="bi bi-check2"></i> Current plan</span>
+            }
+            else
+            {
+                <span class="pricing-included-note">Included with Premium</span>
+            }
+        </footer>
+    </article>
+
+    <article class="pricing-card pricing-card-premium @(isPremium ? "current" : "featured")">
+        <div class="pricing-premium-top">
+            <div class="pricing-plan-heading"><span class="pricing-plan-icon premium"><i class="bi bi-gem"></i></span><span class="pricing-tier-label">CVCRAFT PRO</span></div>
+            @if (isPremium)
+            {
+                <span class="pricing-current-pill premium-pill"><i class="bi bi-check-circle-fill"></i> Your plan</span>
+            }
+            else
+            {
+                <span class="pricing-popular-pill"><i class="bi bi-stars"></i> MOST POPULAR</span>
+            }
+            <h3>Premium</h3>
+            <p class="pricing-card-description">More room to tailor every application and keep your search organized.</p>
+            <div class="pricing-price"><strong>$9</strong><span>per month <small>demo price</small></span></div>
+        </div>
+        <div class="pricing-card-content">
+            <span class="pricing-includes-label">EVERYTHING IN FREE, PLUS</span>
+            <ul class="pricing-features">
+                <li><i class="bi bi-check-circle-fill included"></i><span><strong>Unlimited CVs</strong><small>Create versions for every opportunity</small></span></li>
+                <li><i class="bi bi-check-circle-fill included"></i><span><strong>All 5 templates</strong><small>Explore every professional design</small></span></li>
+                <li><i class="bi bi-check-circle-fill included"></i><span><strong>ATS keyword checker</strong><small>Compare your CV with a job description</small></span></li>
+                <li><i class="bi bi-check-circle-fill included"></i><span><strong>Writing suggestions</strong><small>Improve summaries and experience bullets</small></span></li>
+                <li><i class="bi bi-check-circle-fill included"></i><span>Public shareable CV links</span></li>
+            </ul>
+        </div>
+        <footer class="pricing-card-footer">
+            @if (isPremium)
+            {
+                <span class="pricing-current-action premium-active"><i class="bi bi-check2-circle"></i> Premium is active</span>
+            }
+            else
+            {
+                <form asp-controller="Pricing" asp-action="Upgrade" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="pricing-upgrade-button"><i class="bi bi-rocket-takeoff"></i> Try Premium in demo <i class="bi bi-arrow-right"></i></button>
+                </form>
+            }
+        </footer>
+    </article>
+</section>
